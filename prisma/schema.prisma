@@ -1,0 +1,87 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      String   @default("STAFF")
+  phone     String?
+  address   String?
+  createdAt DateTime @default(now())
+  orders    Order[]
+
+  @@index([role])
+}
+
+model Product {
+  id        String     @id @default(cuid())
+  name      String
+  category  String
+  unit      String
+  price     Int        @default(0)
+  image     String?
+  isActive  Boolean    @default(true)
+  updatedAt DateTime   @updatedAt
+  priceLogs PriceLog[]
+
+  @@index([category])
+  @@index([isActive])
+}
+
+model PriceLog {
+  id         String   @id @default(cuid())
+  productId  String
+  oldPrice   Int
+  newPrice   Int
+  changedBy  String
+  changedAt  DateTime @default(now())
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([changedAt])
+  @@index([productId])
+}
+
+model Order {
+  id              String      @id @default(cuid())
+  invoiceNumber   String      @unique
+  customerName    String
+  customerAddress String?
+  deliveryDate    DateTime
+  paymentMethod   String
+  paymentStatus   String      @default("BELUM_LUNAS")
+  discount        Int         @default(0)
+  shippingCost    Int         @default(0)
+  totalAmount     Int
+  createdBy       String
+  customerId      String?
+  customer        User?       @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  createdAt       DateTime    @default(now())
+  items           OrderItem[]
+
+  @@index([createdAt])
+  @@index([paymentStatus])
+  @@index([customerId])
+}
+
+model OrderItem {
+  id          String @id @default(cuid())
+  orderId     String
+  productId   String
+  productName String
+  unit        String
+  price       Int
+  quantity    Float
+  subtotal    Int
+  order       Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([productId])
+}

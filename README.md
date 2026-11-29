@@ -1,0 +1,179 @@
+# RUCOLA FOOD SUPLIER — Sistem Operasional & Penjualan
+
+Aplikasi web fullstack untuk mengelola katalog harga, order pelanggan, nota PDF, riwayat transaksi, dan dashboard keuangan **RUCOLA FOOD SUPLIER** (Bedugul - Denpasar | Telp: 0815-2939-2014).
+
+## Tech Stack
+
+- **Next.js 14 (App Router) + TypeScript**
+- **Tailwind CSS + Lucide React** — tema *Luxury Dark Mode* berbasis warna logo: obsidian/charcoal, **Deep Forest Green**, dan silver/ivory, mobile-first
+- **Tipografi** — `Playfair Display` untuk judul/brand/KPI dan `Plus Jakarta Sans` untuk teks, tabel, serta angka (tabular-nums)
+- **Logo** — `public/logo-rucola.png` (utama), `public/logo-mark.png` (sidebar/login), `app/icon.png` (favicon)
+- **SQLite + Prisma ORM** — langsung jalan tanpa server database eksternal
+- **JWT HttpOnly Cookie + RBAC** — 3 peran (Admin, Staff, Pelanggan), validasi di middleware, halaman, dan API route
+- **jsPDF + jspdf-autotable** — nota/invoice PDF
+- **Recharts** — dashboard keuangan otomatis
+
+## Cara Menjalankan
+
+```bash
+# 1. Install dependency
+npm install
+
+# 2. Buat database SQLite + tabel
+npm run db:push
+
+# 3. Isi akun default + 122 produk katalog
+npm run db:seed
+
+# (opsional) tambah 18 transaksi demo untuk melihat dashboard
+npm run db:seed:demo
+
+# 4. Jalankan
+npm run dev
+```
+
+Buka **http://localhost:3000**.
+
+> Jika `npm` di PowerShell terblokir execution policy, gunakan `npm.cmd install`, `npm.cmd run dev`, dan seterusnya.
+
+### Reset database
+
+```bash
+npm run db:reset
+```
+
+Perintah ini menghapus database, membuat ulang tabel, lalu menjalankan seed produk & akun default.
+
+## Akun Default
+
+| Role  | Email             | Password  |
+|-------|-------------------|-----------|
+| Admin | `admin@rucola.com`| `admin123` |
+| Staff | `staff@rucola.com`| `staff123` |
+| Pelanggan | `pelanggan@rucola.com` | `pelanggan123` |
+
+Halaman login menyediakan tiga tombol demo (**Admin**, **Staff**, **Pelanggan**) yang langsung mengisi kredensial, plus tautan **Daftar sebagai pelanggan** untuk registrasi mandiri di `/register`.
+
+## Hak Akses
+
+| Fitur | ADMIN | STAFF | PELANGGAN |
+|---|---|---|---|
+| Katalog (lihat, cari, filter) | ✅ | ✅ | ✅ |
+| Tambah barang / edit harga / ubah satuan / nonaktifkan barang | ✅ | ❌ (403) | ❌ (403) |
+| Buat order & cetak PDF (untuk pelanggan lain) | ✅ | ✅ | ❌ |
+| Buat pesanan sendiri (nama & alamat dari profil) | — | — | ✅ |
+| Riwayat semua transaksi & cetak ulang PDF | ✅ | ✅ | ❌ (dialihkan) |
+| Pesanan Saya (riwayat + nota milik sendiri) | ❌ (dialihkan) | ❌ (dialihkan) | ✅ |
+| Profil Saya (nama, WhatsApp, alamat, password) | ❌ | ❌ | ✅ |
+| Tandai transaksi LUNAS | ✅ | ❌ (403) | ❌ (403) |
+| Hapus riwayat transaksi | ✅ | ❌ | ❌ (403) |
+| Dashboard keuangan & export CSV | ✅ | ❌ (redirect) | ❌ (redirect) |
+
+Kontrol diterapkan berlapis:
+
+1. **Middleware** — redirect halaman & blokir API sesuai peran (dashboard/export/transaksi khusus internal, katalog read-only, pesanan khusus pelanggan).
+2. **API Route** — `requireApiAdmin()`, `requireApiStaff()`, `requireApiCustomer()` mengembalikan HTTP `403 Forbidden`.
+3. **UI** — tombol edit/tambah/hapus disembunyikan untuk Staff; menu Pelanggan hanya menampilkan Katalog, Buat Pesanan, dan Pesanan Saya.
+
+Pesanan yang dibuat pelanggan otomatis tersimpan dengan `customerId` miliknya, nama/alamat dari profil, diskon & ongkir `0`, dan status **Belum Lunas** sampai Admin mengonfirmasi. API `/api/orders` juga memfilter daftar agar pelanggan hanya melihat pesanannya sendiri.
+
+Setiap perubahan harga (termasuk harga awal > 0) otomatis dicatat ke tabel `PriceLog` beserta nama admin yang mengubah.
+
+## Fitur
+
+### Katalog (`/katalog`)
+- Setiap barang punya foto lokal di `public/katalog/<slug>.jpg` (700×700 JPG).
+- Pencarian real-time + filter 5 kategori + filter barang nonaktif (admin).
+- Badge kuning **Harga Belum Diset** untuk harga `0`.
+- Admin: inline edit harga (klik harga → ketik → Enter/Simpan), tambah barang, edit detail, nonaktifkan/aktifkan.
+- Admin dapat mengisi path foto barang lewat field **Gambar** di modal tambah/edit barang.
+- Semua user: tombol **Tambah ke Order** untuk barang berharga > 0.
+
+### Order (`/order`)
+- Layout 2 kolom desktop, tab Produk/Keranjang di mobile.
+- Kuantitas desimal (`0.5`, `1.25`, `2.5`) maupun bulat.
+- **Staff/Admin**: input pelanggan, alamat, tanggal kirim, metode bayar, status bayar, diskon, ongkir.
+- **Pelanggan**: nama & alamat otomatis dari profil (read-only), tapi bisa diubah langsung lewat tombol **Ubah alamat** di kartu "Dikirim ke" (tersimpan ke profil) atau lewat halaman **Profil Saya**. Tanpa input diskon/ongkir/status — selalu **Belum Lunas**.
+- Simpan transaksi → invoice `INV-RCL-YYYYMMDD-XXX` → PDF otomatis terunduh.
+- Modal sukses: **Download Ulang PDF** dan **Kirim ke WhatsApp**.
+- Harga & nama barang disimpan sebagai **snapshot** di `OrderItem`; server selalu memakai harga katalog terkini saat transaksi (anti-tamper).
+
+### Pesanan Saya (`/pesanan`, Pelanggan)
+- Ringkasan jumlah pesanan, nilai belanja, dan total belum lunas.
+- Pencarian nomor invoice + filter status.
+- Kartu pesanan dengan detail item, diskon/ongkir, alamat, dan tanggal kirim.
+- **Cetak Nota** (PDF) dan **Kirim ke RUCOLA** (WhatsApp) untuk setiap pesanan.
+
+### Profil Saya (`/profil`, Pelanggan)
+- Ubah **nama usaha**, **No. WhatsApp**, dan **alamat pengiriman** (dipakai otomatis saat membuat pesanan & tercetak di nota).
+- Ubah password (wajib isi password saat ini); email bersifat tetap.
+- Sesi (cookie JWT) diterbitkan ulang otomatis setelah menyimpan, sehingga nama baru langsung tampil di sidebar.
+- Endpoint: `PATCH /api/auth/profile`.
+
+### Registrasi (`/register`)
+- Pendaftaran mandiri; akun baru selalu berperan **CUSTOMER**.
+- Field: nama usaha/nama, email, WhatsApp, alamat kirim, password + konfirmasi.
+- Setelah daftar, sesi langsung aktif dan pengguna diarahkan ke **Pesanan Saya**.
+- Email duplikat ditolak (`409`), validasi password minimal 6 karakter (`400`).
+
+### Riwayat Transaksi (`/transaksi`, Admin & Staff)
+- Filter tanggal, status, pencarian invoice/pelanggan, quick range.
+- Detail item dapat dibuka per transaksi.
+- Cetak ulang PDF kapan saja; Admin dapat menandai **LUNAS** dengan satu klik.
+
+### Dashboard (`/dashboard`, Admin)
+- KPI: Omzet Hari Ini, Omzet Bulan Ini, Total Transaksi, Total Piutang.
+- Grafik tren 7 & 30 hari (Recharts).
+- Top 10 produk terlaris berdasarkan pendapatan & kuantitas.
+- Log perubahan harga terbaru.
+- Export laporan CSV/Excel berdasarkan rentang tanggal.
+
+## Animasi & Motion
+
+Semua animasi memakai opacity + transform (tanpa filter berat) agar tetap halus di perangkat rendah, dan otomatis nonaktif saat pengguna memilih *reduced motion*.
+
+- `app/(app)/template.tsx` → transisi masuk setiap perpindahan menu (`.page-enter`).
+- Utility di `app/globals.css`: `.anim-rise` (kartu masuk + stagger lewat `animationDelay`), `.anim-fade` (baris daftar), `.anim-pop` (modal), `.bar-grow` (batang progress), `.card-lift` (angkat halus saat hover).
+- Sidebar & bottom-nav: indikator menu aktif meluncur antar item (framer-motion `layoutId`).
+
+## Pratinjau Mobile
+
+```bash
+npm run mobile:preview   # butuh server `npm run start` aktif
+```
+
+Skrip `scripts/mobile-audit.mjs` membuka 8 halaman (`/login`, `/register`, `/dashboard`, `/katalog`, `/order`, `/transaksi`, `/pesanan`, `/profil`) pada viewport **390 × 844 @2x**, lalu:
+
+- memeriksa otomatis: overflow horizontal, elemen keluar layar, teks kena elipsis, kotak yang memotong konten, dan konten yang tertutup bottom-nav;
+- menyimpan screenshot per halaman + 2 rangkuman (`mobile-all-pages.png`, `mobile-all-pages-detail.png`) ke folder `mobile-preview/`.
+
+## Nota PDF
+
+Kop resmi memuat **RUCOLA FOOD SUPLIER**, **Bedugul - Denpasar | Telp: 0815-2939-2014**, nomor invoice, tanggal, data pelanggan, rincian barang (No, Item, Qty, Satuan, Harga, Subtotal), diskon/ongkir, **GRAND TOTAL**, status pembayaran, serta kolom tanda tangan Penerima & Pengirim.
+
+## Struktur Penting
+
+```
+app/
+  (app)/dashboard|katalog|order|transaksi|pesanan|profil # halaman terproteksi (RBAC)
+  login/ register/                           # halaman login & pendaftaran pelanggan
+  mockup/                                    # showcase mockup (publik)
+  api/auth|products|orders|dashboard|export  # API routes
+components/                                 # UI client components
+lib/                                        # auth, roles, prisma, PDF, utils
+prisma/schema.prisma                        # 5 model + relasi (Order→User pelanggan)
+prisma/seed.ts                              # akun + 122 produk + pesanan pelanggan demo
+public/katalog/                             # 122 foto barang (700×700 JPG)
+middleware.ts                               # RBAC & session guard
+```
+
+## Catatan Produksi
+
+- Ganti `JWT_SECRET` di `.env` dengan string acak kuat sebelum deploy.
+- Gunakan HTTPS agar cookie `secure` bekerja (cookie otomatis `secure` saat `NODE_ENV=production`).
+- SQLite cocok untuk single-instance (VPS/PC operasional). Untuk multi-instance, migrasikan datasource Prisma ke PostgreSQL/MySQL.
+- Backup berkala file `prisma/dev.db`.
+- Perintah produksi: `npm run build` lalu `npm run start`.
+
+### Jumlah produk
+Seed berisi seluruh daftar katalog yang diberikan. Daftar tersebut berisi **121 item unik**, sehingga ditambahkan 1 item pelengkap (`Sawi hijau / caisim`, harga 0) agar genap **122 produk** sesuai spesifikasi. Item ini dapat dinonaktifkan/dihapus dari UI katalog jika tidak diperlukan.

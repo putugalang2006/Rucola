@@ -1,0 +1,323 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  --rucola-green: #4e9b78;
+  --rucola-silver: #dce6df;
+  --rucola-ivory: #e9ede9;
+  --rucola-mist: #9fa8a2;
+  --rucola-surface: #14181a;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  @apply bg-obsidian text-ivory antialiased;
+  font-family: var(--font-sans), "Plus Jakarta Sans", Inter, ui-sans-serif, system-ui,
+    sans-serif;
+  background-image: radial-gradient(
+      circle at 15% -10%,
+      rgba(30, 91, 69, 0.32) 0%,
+      rgba(10, 12, 11, 0) 45%
+    ),
+    radial-gradient(circle at 100% 0%, rgba(78, 155, 120, 0.12) 0%, rgba(10, 12, 11, 0) 40%);
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+
+::selection {
+  background: rgba(78, 155, 120, 0.30);
+  color: #e9ede9;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(78, 155, 120, 0.45) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(78, 155, 120, 0.6), rgba(30, 91, 69, 0.7));
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.85) sepia(1) saturate(3) hue-rotate(5deg);
+  cursor: pointer;
+}
+
+@layer components {
+  .input {
+    @apply w-full rounded-xl border border-gold/25 bg-[#0E1213] px-3.5 py-2.5 text-sm text-ivory shadow-inner shadow-black/40 outline-none transition placeholder:text-mist/60 focus:border-gold/70 focus:ring-4 focus:ring-gold/15 disabled:cursor-not-allowed disabled:bg-[#0E1213]/60 disabled:text-mist/50;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .label {
+    @apply mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-lavender;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#47906B] to-[#1E5B45] px-4 py-2.5 text-sm font-semibold text-white shadow-[0_12px_32px_-12px_rgba(78,155,120,0.55)] transition hover:brightness-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-gold/25 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-gold/40 bg-[#182020] px-4 py-2.5 text-sm font-semibold text-champagne shadow-sm transition hover:border-gold/70 hover:bg-[#1E2A26] hover:text-gold focus:outline-none focus-visible:ring-4 focus-visible:ring-gold/20 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-lavender transition hover:bg-aubergine hover:text-champagne;
+  }
+
+  .card {
+    @apply rounded-2xl border border-[#2E8B57]/[0.18] bg-[#111B16]/85 shadow-card backdrop-blur-sm;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .font-display {
+    font-family: var(--font-display), "Playfair Display", Cinzel, ui-serif, Georgia, serif;
+  }
+}
+
+/* Catatan: font serif HANYA untuk wordmark brand "RUCOLA" (sidebar & login). */
+.font-display {
+  font-family: var(--font-display), "Playfair Display", Cinzel, ui-serif, Georgia, serif;
+}
+
+/* Presisi angka: semua numeral di aplikasi memakai lebar tabular */
+body {
+  font-variant-numeric: tabular-nums;
+}
+
+.nums,
+table,
+.input,
+.badge {
+  font-variant-numeric: tabular-nums;
+}
+
+table thead th {
+  letter-spacing: 0.08em;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.toast-in {
+  animation: toast-in 0.2s ease-out;
+}
+
+/* ------------------------------------------------------------------ *
+ * Animated background (aurora emerald) — halaman login
+ * ------------------------------------------------------------------ */
+
+.aurora-orb {
+  /* dorong ke layer sendiri agar animasi transform tetap di compositor */
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+}
+
+.aurora-grid {
+  background-image: linear-gradient(rgba(78, 155, 120, 0.55) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(78, 155, 120, 0.55) 1px, transparent 1px);
+  background-size: 56px 56px;
+  background-position: center center;
+  mask-image: radial-gradient(ellipse at 50% 45%, rgba(0, 0, 0, 0) 10%, rgba(0, 0, 0, 0.55) 45%, #000 78%);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 45%, rgba(0, 0, 0, 0) 10%, rgba(0, 0, 0, 0.55) 45%, #000 78%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora-orb {
+    animation: none !important;
+    will-change: auto;
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * Canvas utama aplikasi (dashboard, katalog, order, transaksi)
+ * Smooth ambient mesh gradient — tanpa pola titik / garis.
+ * ------------------------------------------------------------------ */
+
+.app-canvas {
+  background-color: #09100d;
+  /* 1) pendaran emerald tua di kanan atas (di belakang header & tombol aksi)
+     2) pendaran hijau hutan gelap di kiri bawah (menyatu dengan sidebar)   */
+  background-image: radial-gradient(
+      ellipse 78% 62% at 92% -6%,
+      rgba(29, 78, 56, 0.22) 0%,
+      rgba(29, 78, 56, 0.11) 34%,
+      rgba(9, 16, 13, 0) 74%
+    ),
+    radial-gradient(
+      ellipse 70% 60% at 4% 102%,
+      rgba(20, 56, 40, 0.15) 0%,
+      rgba(20, 56, 40, 0.07) 38%,
+      rgba(9, 16, 13, 0) 78%
+    ),
+    /* penyatu tepi kiri: melebur mulus dengan sidebar #070D0A */
+      linear-gradient(
+        90deg,
+        rgba(7, 13, 10, 0.85) 0%,
+        rgba(7, 13, 10, 0) 12%
+      );
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+/* Pill filter aktif — subtle glow */
+.pill-active {
+  box-shadow: 0 0 0 1px rgba(46, 139, 87, 0.35), 0 10px 26px -12px rgba(46, 139, 87, 0.65);
+}
+
+/* Panel keranjang — elevated glassmorphism */
+.cart-panel {
+  box-shadow: 0 30px 70px -34px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(46, 139, 87, 0.08) inset;
+}
+
+/* ------------------------------------------------------------------ *
+ * Motion system — elegan, hemat biaya (opacity + transform saja)
+ * ------------------------------------------------------------------ */
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Transisi antar-menu (dipasang di app/(app)/template.tsx) */
+.page-enter {
+  animation: page-in 0.4s cubic-bezier(0.22, 0.68, 0.06, 1) both;
+}
+
+/* Kotak/kartu masuk dengan stagger — atur jeda lewat style={{ animationDelay }} */
+.anim-rise {
+  animation: rise-in 0.46s cubic-bezier(0.22, 0.68, 0.06, 1) both;
+}
+
+.anim-fade {
+  animation: fade-in 0.34s ease-out both;
+}
+
+.anim-pop {
+  animation: pop-in 0.24s cubic-bezier(0.22, 0.68, 0.06, 1) both;
+}
+
+/* Batang grafik/progress tumbuh dari kiri */
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.bar-grow {
+  transform-origin: left center;
+  animation: bar-grow 0.9s cubic-bezier(0.22, 0.68, 0.06, 1) both;
+}
+
+/* Kartu terangkat halus saat hover (hanya perangkat berkursor presisi) */
+.card-lift {
+  transition: transform 0.32s cubic-bezier(0.22, 0.68, 0.06, 1),
+    box-shadow 0.32s cubic-bezier(0.22, 0.68, 0.06, 1),
+    border-color 0.32s cubic-bezier(0.22, 0.68, 0.06, 1),
+    background-color 0.24s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card-lift:hover {
+    transform: translateY(-3px);
+    border-color: rgba(46, 139, 87, 0.34);
+    box-shadow: 0 24px 52px -30px rgba(0, 0, 0, 0.95),
+      0 0 0 1px rgba(46, 139, 87, 0.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter,
+  .anim-rise,
+  .anim-fade,
+  .anim-pop,
+  .bar-grow,
+  .toast-in {
+    animation: none !important;
+  }
+
+  .card-lift:hover {
+    transform: none;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

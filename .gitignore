@@ -1,0 +1,38 @@
+# ---------------------------------------------------------------
+# RUCOLA FOOD SUPLIER — .gitignore
+# ---------------------------------------------------------------
+
+# Dependencies
+node_modules/
+
+# Next.js build output & cache
+.next/
+out/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment / secrets — JANGAN pernah di-commit
+.env
+.env.*
+!.env.example
+
+# Database lokal (SQLite) — dibuat ulang lewat `npm run db:push` + `db:seed`
+prisma/dev.db
+prisma/dev.db-journal
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Log
+*.log
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Editor / tooling
+.vscode/
+.idea/
+.vercel/
