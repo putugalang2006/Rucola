@@ -18,6 +18,7 @@ export type InvoiceOrder = {
   deliveryDate: string | Date;
   paymentMethod: string;
   paymentStatus: string;
+  cancelStatus?: string | null;
   discount: number;
   shippingCost: number;
   totalAmount: number;
@@ -216,8 +217,9 @@ export function createInvoicePdf(order: InvoiceOrder, logo?: string | null): jsP
   doc.setTextColor(199, 220, 208);
   doc.text(formatDate(order.createdAt), right, 28, { align: "right" });
 
-  // Pill status pembayaran
-  const statusLabel = isPaid ? "LUNAS" : "BELUM LUNAS";
+  // Pill status pesanan/pembayaran
+  const isCancelled = order.cancelStatus === "APPROVED";
+  const statusLabel = isCancelled ? "DIBATALKAN" : isPaid ? "LUNAS" : "BELUM LUNAS";
   doc.setFont("helvetica", "bold");
   doc.setFontSize(6.4);
   const pillW = doc.getTextWidth(statusLabel) + 10;
@@ -225,7 +227,11 @@ export function createInvoicePdf(order: InvoiceOrder, logo?: string | null): jsP
   const pillX = right - pillW;
   const pillY = 32.4;
 
-  if (isPaid) {
+  if (isCancelled) {
+    doc.setFillColor(158, 52, 52);
+    doc.roundedRect(pillX, pillY, pillW, pillH, pillH / 2, pillH / 2, "F");
+    doc.setTextColor(...IVORY);
+  } else if (isPaid) {
     doc.setFillColor(...EMERALD_SOFT);
     doc.roundedRect(pillX, pillY, pillW, pillH, pillH / 2, pillH / 2, "F");
     doc.setTextColor(...IVORY);
@@ -514,6 +520,10 @@ export function buildWhatsAppUrl(order: InvoiceOrder): string {
       )} = ${formatRupiah(item.subtotal)}`
   );
 
+  const cancelLabel =
+    order.cancelStatus === "APPROVED" ? "Dibatalkan" : order.cancelStatus === "PENDING" ? "Menunggu Konfirmasi" : null;
+  const paymentLabel = order.paymentStatus === "LUNAS" ? "Lunas" : "Belum Lunas";
+
   const message = [
     `*${COMPANY.name}*`,
     `${COMPANY.location} | Telp: ${COMPANY.phone}`,
@@ -521,7 +531,8 @@ export function buildWhatsAppUrl(order: InvoiceOrder): string {
     `Nota: ${order.invoiceNumber}`,
     `Pelanggan: ${order.customerName}`,
     `Tanggal kirim: ${formatDate(order.deliveryDate)}`,
-    `Pembayaran: ${order.paymentMethod} (${order.paymentStatus === "LUNAS" ? "Lunas" : "Belum Lunas"})`,
+    `Pembayaran: ${order.paymentMethod} (${paymentLabel})`,
+    ...(cancelLabel ? [`Status pesanan: ${cancelLabel}`] : []),
     "",
     "*Rincian Pesanan*",
     ...lines,

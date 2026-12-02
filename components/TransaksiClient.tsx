@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Clock,
   Download,
   FileText,
   FilterX,
@@ -17,6 +18,8 @@ import {
   Search,
   Trash2,
   Wallet,
+  X,
+  XCircle,
 } from "lucide-react";
 import { downloadInvoicePdf, InvoiceOrder } from "@/lib/invoice-pdf";
 import {
@@ -28,6 +31,7 @@ import {
   toDateInputValue,
 } from "@/lib/utils";
 import { PAYMENT_METHOD_LABEL } from "@/lib/constants";
+import OrderStatusBadge from "./OrderStatusBadge";
 import { useToast } from "./Toast";
 
 type OrderItem = {
@@ -42,6 +46,11 @@ type OrderItem = {
 type Order = Omit<InvoiceOrder, "items"> & {
   id: string;
   items: OrderItem[];
+  cancelStatus: "NONE" | "PENDING" | "APPROVED" | "REJECTED";
+  cancelReason: string | null;
+  cancelRequestedAt: string | null;
+  cancelReviewedAt: string | null;
+  cancelReviewedBy: string | null;
 };
 
 export default function TransaksiClient({ isAdmin }: { isAdmin: boolean }) {
@@ -57,6 +66,8 @@ export default function TransaksiClient({ isAdmin }: { isAdmin: boolean }) {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Order | null>(null);
+  const [pendingCancelReview, setPendingCancelReview] = useState<Order | null>(null);
+  const [reviewingCancel, setReviewingCancel] = useState(false);
 
   const loadOrders = useCallback(async () => {
     setLoading(true);
@@ -87,8 +98,9 @@ export default function TransaksiClient({ isAdmin }: { isAdmin: boolean }) {
   }, [loadOrders]);
 
   const summary = useMemo(() => {
-    const total = orders.reduce((sum, order) => sum + order.totalAmount, 0);
-    const unpaid = orders.filter((order) => order.paymentStatus === "BELUM_LUNAS");
+    const active = orders.filter((order) => order.cancelStatus !== "APPROVED");
+    const total = active.reduce((sum, order) => sum + order.totalAmount, 0);
+    const unpaid = active.filter((order) => order.paymentStatus === "BELUM_LUNAS");
     return {
       count: orders.length,
       total,
@@ -141,6 +153,38 @@ export default function TransaksiClient({ isAdmin }: { isAdmin: boolean }) {
       toast(`Nota ${order.invoiceNumber} diunduh.`);
     } catch {
       toast("Gagal membuat PDF nota.", "error");
+    }
+  }
+
+  async function reviewCancellation(approved: boolean) {
+    if (!pendingCancelReview) return;
+    setReviewingCancel(true);
+    try {
+      const response = await fetch(`/api/orders/${pendingCancelReview.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: approved ? "approve-cancel" : "reject-cancel" }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || "Gagal memproses permintaan pembatalan.");
+      }
+      setOrders((current) =>
+        current.map((item) => (item.id === data.order.id ? { ...item, ...data.order } : item))
+      );
+      toast(
+        approved
+          ? `Pembatalan ${pendingCancelReview.invoiceNumber} dikonfirmasi. Pesanan ditandai Dibatalkan.`
+          : `Permintaan pembatalan ${pendingCancelReview.invoiceNumber} ditolak.`
+      );
+      setPendingCancelReview(null);
+    } catch (err) {
+      toast(
+        err instanceof Error ? err.message : "Gagal memproses permintaan pembatalan.",
+        "error"
+      );
+    } finally {
+      setReviewingCancel(false);
     }
   }
 
@@ -374,6 +418,7 @@ export default function TransaksiClient({ isAdmin }: { isAdmin: boolean }) {
                         onToggle={() => setExpandedId(expanded ? null : order.id)}
                         onPrint={() => printPdf(order)}
                         onMarkPaid={() => markAsPaid(order)}
+                        onReviewCancel={() => setPendingCancelReview(order)}
                         onDelete={() => setPendingDelete(order)}
                       />
                     );
@@ -407,16 +452,7 @@ export default function TransaksiClient({ isAdmin }: { isAdmin: boolean }) {
                           {formatDateTime(order.createdAt)}
                         </p>
                       </div>
-                      <span
-                        className={cn(
-                          "badge shrink-0",
-                          order.paymentStatus === "LUNAS"
-                            ? "border border-gold/30 bg-[#17332A] text-champagne"
-                            : "border border-amber-400/40 bg-amber-100 text-amber-400"
-                        )}
-                      >
-                        {order.paymentStatus === "LUNAS" ? "Lunas" : "Belum Lunas"}
-                      </span>
+                      <OrderStatusBadge order={order} />
                     </div>
 
                     <p className="mt-2 truncate text-sm font-semibold text-ivory">
@@ -458,21 +494,34 @@ export default function TransaksiClient({ isAdmin }: { isAdmin: boolean }) {
                       <Download className="h-3.5 w-3.5" />
                       Cetak PDF
                     </button>
-                    {isAdmin && order.paymentStatus !== "LUNAS" && (
+                    {isAdmin && order.cancelStatus === "PENDING" && (
                       <button
                         type="button"
-                        onClick={() => markAsPaid(order)}
-                        disabled={updatingId === order.id}
-                        className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-[#4E9B78] to-[#1E5B45] px-2 py-2 text-[11px] font-semibold text-white transition-all duration-150 hover:brightness-110 hover:shadow-[0_8px_20px_-10px_rgba(46,139,87,0.85)] active:scale-[0.97] disabled:opacity-60"
+                        onClick={() => setPendingCancelReview(order)}
+                        className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-sky-400/40 bg-sky-500/10 px-2 py-2 text-[11px] font-semibold text-sky-300 transition-colors duration-150 hover:border-sky-400/60 hover:bg-sky-500/20 hover:text-sky-200"
                       >
-                        {updatingId === order.id ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <CheckCircle2 className="h-3.5 w-3.5" />
-                        )}
-                        Tandai Lunas
+                        <Clock className="h-3.5 w-3.5" />
+                        Tinjau Pembatalan
                       </button>
                     )}
+                    {isAdmin &&
+                      order.paymentStatus !== "LUNAS" &&
+                      order.cancelStatus !== "APPROVED" &&
+                      order.cancelStatus !== "PENDING" && (
+                        <button
+                          type="button"
+                          onClick={() => markAsPaid(order)}
+                          disabled={updatingId === order.id}
+                          className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-[#4E9B78] to-[#1E5B45] px-2 py-2 text-[11px] font-semibold text-white transition-all duration-150 hover:brightness-110 hover:shadow-[0_8px_20px_-10px_rgba(46,139,87,0.85)] active:scale-[0.97] disabled:opacity-60"
+                        >
+                          {updatingId === order.id ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                          )}
+                          Tandai Lunas
+                        </button>
+                      )}
                     {isAdmin && (
                       <button
                         type="button"
@@ -538,6 +587,77 @@ export default function TransaksiClient({ isAdmin }: { isAdmin: boolean }) {
           </div>
         </div>
       )}
+
+      {pendingCancelReview && (
+        <div className="anim-fade fixed inset-0 z-[75] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+          <div className="anim-pop w-full max-w-md rounded-2xl border border-red-400/20 bg-[#14181A] p-5 shadow-card">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-500/15 text-red-400">
+                <XCircle className="h-5 w-5" />
+              </div>
+              <button
+                type="button"
+                onClick={() => setPendingCancelReview(null)}
+                disabled={reviewingCancel}
+                className="rounded-lg p-2 text-lavender/60 hover:bg-aubergine hover:text-champagne disabled:opacity-60"
+                aria-label="Tutup"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <h3 className="mt-3 text-base font-bold tracking-tight text-ivory">
+              Konfirmasi Pembatalan Pesanan
+            </h3>
+            <p className="mt-1.5 text-sm leading-relaxed text-lavender">
+              Nota <strong className="text-ivory">{pendingCancelReview.invoiceNumber}</strong> —{" "}
+              <strong className="text-ivory">{pendingCancelReview.customerName}</strong> (
+              <span className="tabular-nums">{formatRupiah(pendingCancelReview.totalAmount)}</span>)
+              meminta pembatalan pesanan.
+            </p>
+            <div className="mt-3 rounded-xl border border-sky-400/25 bg-sky-500/10 px-3 py-2.5">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-sky-300/80">
+                Alasan pembatalan
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-sky-100">
+                “{pendingCancelReview.cancelReason}”
+              </p>
+              {pendingCancelReview.cancelRequestedAt && (
+                <p className="mt-1 text-[10px] text-sky-300/70">
+                  Diajukan {formatDateTime(pendingCancelReview.cancelRequestedAt)}
+                </p>
+              )}
+            </div>
+            <p className="mt-3 text-[11px] leading-relaxed text-lavender">
+              Jika dikonfirmasi, status pesanan menjadi{" "}
+              <strong className="text-red-300">Dibatalkan</strong> dan riwayat transaksi tetap
+              tersimpan. Pesanan yang dibatalkan tidak dihitung sebagai omzet maupun piutang.
+            </p>
+            <div className="mt-4 flex gap-2">
+              <button
+                type="button"
+                onClick={() => void reviewCancellation(false)}
+                disabled={reviewingCancel}
+                className="btn-secondary flex-1"
+              >
+                Tolak
+              </button>
+              <button
+                type="button"
+                onClick={() => void reviewCancellation(true)}
+                disabled={reviewingCancel}
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-60"
+              >
+                {reviewingCancel ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <XCircle className="h-4 w-4" />
+                )}
+                Ya, Batalkan
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -551,6 +671,7 @@ function OrderRows({
   onToggle,
   onPrint,
   onMarkPaid,
+  onReviewCancel,
   onDelete,
 }: {
   order: Order;
@@ -561,6 +682,7 @@ function OrderRows({
   onToggle: () => void;
   onPrint: () => void;
   onMarkPaid: () => void;
+  onReviewCancel: () => void;
   onDelete: () => void;
 }) {
   return (
@@ -594,34 +716,40 @@ function OrderRows({
           {PAYMENT_METHOD_LABEL[order.paymentMethod] ?? order.paymentMethod}
         </td>
         <td className="px-4 py-3 text-center">
-          <span
-            className={cn(
-              "badge",
-              order.paymentStatus === "LUNAS"
-                ? "border border-gold/30 bg-[#17332A] text-champagne"
-                : "border border-amber-400/40 bg-amber-100 text-amber-400"
-            )}
-          >
-            {order.paymentStatus === "LUNAS" ? "Lunas" : "Belum Lunas"}
-          </span>
+          <div className="flex justify-center">
+            <OrderStatusBadge order={order} />
+          </div>
         </td>
         <td className="px-4 py-3">
           <div className="flex items-center justify-end gap-1.5">
-            {isAdmin && order.paymentStatus !== "LUNAS" && (
+            {isAdmin && order.cancelStatus === "PENDING" && (
               <button
                 type="button"
-                onClick={onMarkPaid}
-                disabled={updating}
-                className="inline-flex items-center gap-1 rounded-lg border border-gold/30 bg-[#17332A] px-2 py-1.5 text-[10px] font-bold text-champagne transition-colors duration-150 hover:border-[#2E8B57]/60 hover:bg-emerald-950/60 hover:text-ivory hover:shadow-[0_6px_16px_-8px_rgba(46,139,87,0.75)] active:scale-[0.97] disabled:opacity-60"
+                onClick={onReviewCancel}
+                className="inline-flex items-center gap-1 rounded-lg border border-sky-400/40 bg-sky-500/10 px-2 py-1.5 text-[10px] font-bold text-sky-300 transition-colors duration-150 hover:border-sky-400/60 hover:bg-sky-500/20 hover:text-sky-200 active:scale-[0.97]"
               >
-                {updating ? (
-                  <Loader2 className="h-3 w-3 animate-spin" />
-                ) : (
-                  <CheckCircle2 className="h-3 w-3" />
-                )}
-                Lunas
+                <Clock className="h-3 w-3" />
+                Tinjau
               </button>
             )}
+            {isAdmin &&
+              order.paymentStatus !== "LUNAS" &&
+              order.cancelStatus !== "APPROVED" &&
+              order.cancelStatus !== "PENDING" && (
+                <button
+                  type="button"
+                  onClick={onMarkPaid}
+                  disabled={updating}
+                  className="inline-flex items-center gap-1 rounded-lg border border-gold/30 bg-[#17332A] px-2 py-1.5 text-[10px] font-bold text-champagne transition-colors duration-150 hover:border-[#2E8B57]/60 hover:bg-emerald-950/60 hover:text-ivory hover:shadow-[0_6px_16px_-8px_rgba(46,139,87,0.75)] active:scale-[0.97] disabled:opacity-60"
+                >
+                  {updating ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <CheckCircle2 className="h-3 w-3" />
+                  )}
+                  Lunas
+                </button>
+              )}
             <button
               type="button"
               onClick={onPrint}
@@ -691,7 +819,42 @@ function OrderDetail({ order }: { order: Order }) {
           </tbody>
         </table>
       </div>
-      <div className="space-y-1.5 rounded-xl border border-[#2E8B57]/20 bg-[#111B16]/85 p-3 text-[11px]">
+      <div className="space-y-2">
+        {order.cancelStatus !== "NONE" && (
+          <div
+            className={cn(
+              "rounded-xl border px-3 py-2.5 text-[10px] leading-relaxed",
+              order.cancelStatus === "APPROVED"
+                ? "border-red-400/25 bg-red-500/10 text-red-200/90"
+                : order.cancelStatus === "PENDING"
+                  ? "border-sky-400/25 bg-sky-500/10 text-sky-200/90"
+                  : "border-amber-400/25 bg-amber-500/10 text-amber-200/90"
+            )}
+          >
+            <p className="font-semibold">
+              {order.cancelStatus === "APPROVED"
+                ? "Pesanan dibatalkan"
+                : order.cancelStatus === "PENDING"
+                  ? "Permintaan pembatalan"
+                  : "Permintaan pembatalan ditolak"}
+            </p>
+            {order.cancelReason && <p className="mt-1">“{order.cancelReason}”</p>}
+            {order.cancelRequestedAt && (
+              <p className="mt-1 text-[9px] opacity-80">
+                Diajukan {formatDateTime(order.cancelRequestedAt)}
+              </p>
+            )}
+            {(order.cancelStatus === "APPROVED" || order.cancelStatus === "REJECTED") &&
+              order.cancelReviewedAt && (
+                <p className="text-[9px] opacity-80">
+                  {order.cancelStatus === "APPROVED" ? "Dikonfirmasi" : "Ditolak"}{" "}
+                  {formatDateTime(order.cancelReviewedAt)}
+                  {order.cancelReviewedBy ? ` oleh ${order.cancelReviewedBy}` : ""}
+                </p>
+              )}
+          </div>
+        )}
+        <div className="space-y-1.5 rounded-xl border border-[#2E8B57]/20 bg-[#111B16]/85 p-3 text-[11px]">
         <div className="flex justify-between text-lavender">
           <span>Diskon</span>
           <span>{formatRupiah(order.discount)}</span>
@@ -715,6 +878,7 @@ function OrderDetail({ order }: { order: Order }) {
           <CalendarDays className="ml-1.5 h-3 w-3" />
           Kirim {formatDate(order.deliveryDate)}
         </p>
+        </div>
       </div>
     </div>
   );

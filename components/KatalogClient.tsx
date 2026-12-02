@@ -107,6 +107,17 @@ export default function KatalogClient({ isAdmin }: { isAdmin: boolean }) {
     return counts;
   }, [products]);
 
+  // Satuan yang tersedia diambil dari data katalog, diurutkan dari yang paling sering dipakai.
+  const unitOptions = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const product of products) {
+      counts.set(product.unit, (counts.get(product.unit) ?? 0) + 1);
+    }
+    return [...counts.entries()]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "id"))
+      .map(([unit]) => unit);
+  }, [products]);
+
   function startPriceEdit(product: Product) {
     setEditingPriceId(product.id);
     setPriceDraft(String(product.price || ""));
@@ -555,6 +566,7 @@ export default function KatalogClient({ isAdmin }: { isAdmin: boolean }) {
       {modalOpen && (
         <ProductModal
           product={editingProduct}
+          units={unitOptions}
           onClose={() => {
             setModalOpen(false);
             setEditingProduct(null);
@@ -774,12 +786,14 @@ function ProductRow({
 
 function ProductModal({
   product,
+  units,
   onClose,
   onSaved,
   onError,
   onSuccess,
 }: {
   product: Product | null;
+  units: string[];
   onClose: () => void;
   onSaved: () => void;
   onError: (message: string) => void;
@@ -787,13 +801,18 @@ function ProductModal({
 }) {
   const [name, setName] = useState(product?.name ?? "");
   const [category, setCategory] = useState(product?.category ?? CATEGORIES[0]);
-  const [unit, setUnit] = useState(product?.unit ?? "Kg");
+  const [unit, setUnit] = useState(product?.unit ?? units[0] ?? "Kg");
   const [price, setPrice] = useState(product ? String(product.price) : "0");
   const [image, setImage] = useState(product?.image ?? "");
   const [isActive, setIsActive] = useState(product?.isActive ?? true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
+
+  const unitChoices = useMemo(() => {
+    const list = units.length > 0 ? units : UNITS;
+    return product?.unit && !list.includes(product.unit) ? [product.unit, ...list] : list;
+  }, [units, product]);
 
   useEffect(() => {
     nameRef.current?.focus();
@@ -901,18 +920,20 @@ function ProductModal({
             </div>
             <div>
               <label className="label" htmlFor="product-unit">Satuan</label>
-              <input
-                id="product-unit"
-                list="unit-options"
-                value={unit}
-                onChange={(event) => setUnit(event.target.value)}
-                placeholder="Kg / Pcs"
-                className="input"
-                required
-              />
-              <datalist id="unit-options">
-                {UNITS.map((item) => <option key={item} value={item} />)}
-              </datalist>
+              <div className="relative">
+                <select
+                  id="product-unit"
+                  value={unit}
+                  onChange={(event) => setUnit(event.target.value)}
+                  className="input appearance-none pr-9"
+                  required
+                >
+                  {unitChoices.map((item) => (
+                    <option key={item} value={item}>{item}</option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-lavender/60" />
+              </div>
             </div>
           </div>
 

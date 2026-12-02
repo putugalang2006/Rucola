@@ -5,17 +5,19 @@ import Link from "next/link";
 import {
   AlertCircle,
   CalendarDays,
-  CheckCircle2,
   ChevronDown,
   ChevronUp,
   Download,
   FileText,
+  FilterX,
   Loader2,
   MessageCircle,
   Plus,
   Search,
   ShoppingBag,
   Wallet,
+  X,
+  XCircle,
 } from "lucide-react";
 import { buildWhatsAppUrl, downloadInvoicePdf, InvoiceOrder } from "@/lib/invoice-pdf";
 import {
@@ -24,8 +26,10 @@ import {
   formatDateTime,
   formatQty,
   formatRupiah,
+  toDateInputValue,
 } from "@/lib/utils";
 import { PAYMENT_METHOD_LABEL } from "@/lib/constants";
+import OrderStatusBadge from "./OrderStatusBadge";
 import { useToast } from "./Toast";
 
 type OrderItem = {
@@ -40,7 +44,16 @@ type OrderItem = {
 type Order = Omit<InvoiceOrder, "items"> & {
   id: string;
   items: OrderItem[];
+  cancelStatus: "NONE" | "PENDING" | "APPROVED" | "REJECTED";
+  cancelReason: string | null;
+  cancelRequestedAt: string | null;
+  cancelReviewedAt: string | null;
+  cancelReviewedBy: string | null;
 };
+
+function canRequestCancel(order: Order) {
+  return order.cancelStatus === "NONE" || order.cancelStatus === "REJECTED";
+}
 
 export default function PesananClient({ customerName }: { customerName: string }) {
   const { toast } = useToast();
@@ -48,15 +61,23 @@ export default function PesananClient({ customerName }: { customerName: string }
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
   const [status, setStatus] = useState("ALL");
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<Order | null>(null);
+  const [cancelReason, setCancelReason] = useState("");
+  const [cancelError, setCancelError] = useState<string | null>(null);
+  const [requestingCancel, setRequestingCancel] = useState(false);
 
   const loadOrders = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       const params = new URLSearchParams();
+      if (from) params.set("from", from);
+      if (to) params.set("to", to);
       if (status !== "ALL") params.set("status", status);
       if (search.trim()) params.set("search", search.trim());
 
@@ -71,7 +92,7 @@ export default function PesananClient({ customerName }: { customerName: string }
     } finally {
       setLoading(false);
     }
-  }, [search, status]);
+  }, [from, to, status, search]);
 
   useEffect(() => {
     const timer = window.setTimeout(loadOrders, 300);
@@ -79,8 +100,9 @@ export default function PesananClient({ customerName }: { customerName: string }
   }, [loadOrders]);
 
   const summary = useMemo(() => {
-    const total = orders.reduce((sum, order) => sum + order.totalAmount, 0);
-    const unpaid = orders.filter((order) => order.paymentStatus !== "LUNAS");
+    const active = orders.filter((order) => order.cancelStatus !== "APPROVED");
+    const total = active.reduce((sum, order) => sum + order.totalAmount, 0);
+    const unpaid = active.filter((order) => order.paymentStatus !== "LUNAS");
     return {
       count: orders.length,
       total,
@@ -88,6 +110,23 @@ export default function PesananClient({ customerName }: { customerName: string }
       unpaidAmount: unpaid.reduce((sum, order) => sum + order.totalAmount, 0),
     };
   }, [orders]);
+
+  const hasFilter = Boolean(search || from || to || status !== "ALL");
+
+  function resetFilters() {
+    setSearch("");
+    setFrom("");
+    setTo("");
+    setStatus("ALL");
+  }
+
+  function setQuickRange(days: number) {
+    const end = new Date();
+    const start = new Date();
+    start.setDate(start.getDate() - (days - 1));
+    setFrom(toDateInputValue(start));
+    setTo(toDateInputValue(end));
+  }
 
   async function printPdf(order: Order) {
     setBusyId(order.id);
@@ -98,6 +137,52 @@ export default function PesananClient({ customerName }: { customerName: string }
       toast("Gagal membuat PDF nota.", "error");
     } finally {
       setBusyId(null);
+    }
+  }
+
+  function openCancelModal(order: Order) {
+    if (!canRequestCancel(order)) return;
+    setCancelTarget(order);
+    setCancelReason("");
+    setCancelError(null);
+  }
+
+  async function submitCancelRequest(event: React.FormEvent) {
+    event.preventDefault();
+    if (!cancelTarget) return;
+    const reason = cancelReason.trim();
+    if (reason.length < 5) {
+      setCancelError("Alasan pembatalan minimal 5 karakter.");
+      return;
+    }
+
+    setRequestingCancel(true);
+    setCancelError(null);
+    try {
+      const response = await fetch(`/api/orders/${cancelTarget.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "request-cancel", reason }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || "Gagal mengirim permintaan pembatalan.");
+      }
+      setOrders((current) =>
+        current.map((item) => (item.id === data.order.id ? { ...item, ...data.order } : item))
+      );
+      toast(
+        `Permintaan pembatalan ${cancelTarget.invoiceNumber} terkirim. Menunggu konfirmasi Admin.`
+      );
+      setCancelTarget(null);
+      setCancelReason("");
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Gagal mengirim permintaan pembatalan.";
+      setCancelError(message);
+      toast(message, "error");
+    } finally {
+      setRequestingCancel(false);
     }
   }
 
@@ -113,7 +198,7 @@ export default function PesananClient({ customerName }: { customerName: string }
             Pesanan Saya
           </h1>
           <p className="mt-1 text-sm text-lavender">
-            Halo {customerName}, pantau status pesanan dan unduh nota PDF Anda di sini.
+            Halo {customerName}, cari pesanan lama, pantau status, dan cetak nota PDF Anda di sini.
           </p>
         </div>
         <Link href="/order" className="btn-primary self-start sm:self-auto">
@@ -125,7 +210,7 @@ export default function PesananClient({ customerName }: { customerName: string }
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
         <div className="card card-lift anim-rise px-3 py-3 sm:px-4">
           <p className="text-lg font-bold tabular-nums text-ivory sm:text-xl">{summary.count}</p>
-          <p className="text-[10px] font-medium text-lavender sm:text-[11px]">Total pesanan</p>
+          <p className="text-[10px] font-medium text-lavender sm:text-[11px]">Pesanan tampil</p>
         </div>
         <div className="card card-lift anim-rise px-3 py-3 sm:px-4" style={{ animationDelay: "50ms" }}>
           <p className="truncate text-lg font-bold tabular-nums text-gold sm:text-xl">
@@ -144,10 +229,10 @@ export default function PesananClient({ customerName }: { customerName: string }
       </div>
 
       <div className="card anim-rise p-3 sm:p-4" style={{ animationDelay: "90ms" }}>
-        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end">
+        <div className="flex flex-col gap-2.5 lg:flex-row lg:items-end">
           <div className="flex-1">
             <label className="label" htmlFor="search-pesanan">
-              Cari pesanan
+              Cari
             </label>
             <div className="relative">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-lavender/60" />
@@ -161,10 +246,30 @@ export default function PesananClient({ customerName }: { customerName: string }
               />
             </div>
           </div>
-          <div className="sm:w-52">
-            <label className="label" htmlFor="status-pesanan">
-              Status
-            </label>
+          <div className="grid grid-cols-2 gap-2.5 lg:w-72">
+            <div>
+              <label className="label" htmlFor="from-pesanan">Dari</label>
+              <input
+                id="from-pesanan"
+                type="date"
+                value={from}
+                onChange={(event) => setFrom(event.target.value)}
+                className="input text-xs"
+              />
+            </div>
+            <div>
+              <label className="label" htmlFor="to-pesanan">Sampai</label>
+              <input
+                id="to-pesanan"
+                type="date"
+                value={to}
+                onChange={(event) => setTo(event.target.value)}
+                className="input text-xs"
+              />
+            </div>
+          </div>
+          <div className="lg:w-44">
+            <label className="label" htmlFor="status-pesanan">Status</label>
             <select
               id="status-pesanan"
               value={status}
@@ -176,6 +281,40 @@ export default function PesananClient({ customerName }: { customerName: string }
               <option value="BELUM_LUNAS">Belum Lunas</option>
             </select>
           </div>
+          {hasFilter && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="btn-secondary lg:mb-0"
+              title="Reset filter"
+            >
+              <FilterX className="h-4 w-4" />
+              Reset
+            </button>
+          )}
+        </div>
+
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+          <button type="button" onClick={() => setQuickRange(1)} className="btn-ghost">
+            Hari ini
+          </button>
+          <button type="button" onClick={() => setQuickRange(7)} className="btn-ghost">
+            7 hari
+          </button>
+          <button type="button" onClick={() => setQuickRange(30)} className="btn-ghost">
+            30 hari
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const now = new Date();
+              setFrom(toDateInputValue(new Date(now.getFullYear(), now.getMonth(), 1)));
+              setTo(toDateInputValue(now));
+            }}
+            className="btn-ghost"
+          >
+            Bulan ini
+          </button>
         </div>
       </div>
 
@@ -194,12 +333,15 @@ export default function PesananClient({ customerName }: { customerName: string }
       )}
 
       {loading ? (
-        <div className="grid gap-2.5 sm:grid-cols-2">
-          {Array.from({ length: 4 }).map((_, index) => (
-            <div key={index} className="card animate-pulse space-y-2 p-4">
-              <div className="h-3 w-1/3 rounded bg-[#1C2224]" />
-              <div className="h-2.5 w-1/2 rounded bg-[#1C2224]" />
-              <div className="h-5 w-1/4 rounded bg-[#1C2224]" />
+        <div className="card space-y-1 p-3">
+          {Array.from({ length: 5 }).map((_, index) => (
+            <div key={index} className="flex animate-pulse items-center gap-3 rounded-xl p-3">
+              <div className="h-9 w-9 rounded-lg bg-[#1C2224]" />
+              <div className="flex-1 space-y-1.5">
+                <div className="h-3 w-1/4 rounded bg-[#1C2224]" />
+                <div className="h-2.5 w-1/3 rounded bg-[#1C2224]" />
+              </div>
+              <div className="h-3 w-20 rounded bg-[#1C2224]" />
             </div>
           ))}
         </div>
@@ -209,153 +351,433 @@ export default function PesananClient({ customerName }: { customerName: string }
             <FileText className="h-6 w-6" />
           </div>
           <p className="mt-4 text-sm font-semibold text-ivory">
-            {search || status !== "ALL" ? "Tidak ada pesanan yang cocok" : "Belum ada pesanan"}
+            {hasFilter ? "Tidak ada pesanan yang cocok" : "Belum ada pesanan"}
           </p>
           <p className="mt-1 max-w-xs text-xs text-lavender">
-            {search || status !== "ALL"
-              ? "Coba ubah kata kunci atau filter status."
+            {hasFilter
+              ? "Tidak ada pesanan pada rentang tanggal atau status tersebut. Coba ubah filter."
               : "Mulai pesan sayur, buah, dan bahan kering segar dari katalog RUCOLA."}
           </p>
-          <Link href="/order" className="btn-primary mt-4">
-            <Plus className="h-4 w-4" />
-            Buat Pesanan Pertama
-          </Link>
+          {hasFilter ? (
+            <button type="button" onClick={resetFilters} className="btn-secondary mt-4">
+              Reset filter
+            </button>
+          ) : (
+            <Link href="/order" className="btn-primary mt-4">
+              <Plus className="h-4 w-4" />
+              Buat Pesanan Pertama
+            </Link>
+          )}
         </div>
       ) : (
-        <div className="grid gap-2.5 sm:grid-cols-2">
-          {orders.map((order, index) => {
-            const expanded = expandedId === order.id;
-            const paid = order.paymentStatus === "LUNAS";
-            return (
-              <article
-                key={order.id}
-                style={{ animationDelay: `${Math.min(index, 10) * 35}ms` }}
-                className="card card-lift anim-rise overflow-hidden hover:bg-emerald-950/25"
-              >
-                <div className="p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="truncate text-[11px] font-bold uppercase tracking-wide text-gold">
-                        {order.invoiceNumber}
-                      </p>
-                      <p className="mt-0.5 text-[10px] text-lavender/60">
-                        {formatDateTime(order.createdAt)}
-                      </p>
+        <>
+          {/* Desktop */}
+          <div className="card anim-rise hidden overflow-hidden lg:block" style={{ animationDelay: "140ms" }}>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left">
+                <thead>
+                  <tr className="border-b border-[#2E8B57]/15 bg-[#0E1712] text-[10px] font-bold uppercase tracking-wider text-gold">
+                    <th className="px-4 py-3">Invoice / Tanggal</th>
+                    <th className="px-4 py-3">Kirim</th>
+                    <th className="px-4 py-3 text-right">Total</th>
+                    <th className="px-4 py-3">Metode</th>
+                    <th className="px-4 py-3 text-center">Status</th>
+                    <th className="px-4 py-3 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {orders.map((order) => {
+                    const expanded = expandedId === order.id;
+                    return (
+                      <OrderRows
+                        key={order.id}
+                        order={order}
+                        expanded={expanded}
+                        busy={busyId === order.id}
+                        onToggle={() => setExpandedId(expanded ? null : order.id)}
+                        onPrint={() => void printPdf(order)}
+                        onRequestCancel={() => openCancelModal(order)}
+                      />
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <div className="border-t border-[#2E8B57]/15 bg-[#0E1712]/70 px-4 py-2.5 text-[11px] text-lavender">
+              Menampilkan <strong className="text-ivory">{orders.length}</strong> pesanan
+              {hasFilter && " sesuai filter"}
+            </div>
+          </div>
+
+          {/* Mobile */}
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:hidden">
+            {orders.map((order, index) => {
+              const expanded = expandedId === order.id;
+              return (
+                <article
+                  key={order.id}
+                  style={{ animationDelay: `${Math.min(index, 10) * 35}ms` }}
+                  className="card card-lift anim-rise overflow-hidden hover:bg-emerald-950/25"
+                >
+                  <div className="p-3.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-[11px] font-bold uppercase tracking-wide text-gold">
+                          {order.invoiceNumber}
+                        </p>
+                        <p className="mt-0.5 text-[10px] text-lavender/60">
+                          {formatDateTime(order.createdAt)}
+                        </p>
+                      </div>
+                      <OrderStatusBadge order={order} />
                     </div>
-                    <span
-                      className={cn(
-                        "badge shrink-0",
-                        paid
-                          ? "border border-gold/30 bg-[#17332A] text-champagne"
-                          : "border border-amber-400/40 bg-amber-100 text-amber-400"
-                      )}
-                    >
-                      {paid ? (
-                        <CheckCircle2 className="h-3 w-3" />
-                      ) : (
-                        <AlertCircle className="h-3 w-3" />
-                      )}
-                      {paid ? "Lunas" : "Belum Lunas"}
-                    </span>
+
+                    <div className="mt-2.5 flex items-end justify-between gap-2">
+                      <div>
+                        <p className="text-base font-bold tabular-nums text-gold">
+                          {formatRupiah(order.totalAmount)}
+                        </p>
+                        <p className="text-[10px] text-lavender/60">
+                          {PAYMENT_METHOD_LABEL[order.paymentMethod] ?? order.paymentMethod} &middot;{" "}
+                          {order.items.length} item &middot; kirim {formatDate(order.deliveryDate)}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setExpandedId(expanded ? null : order.id)}
+                        className="btn-ghost"
+                      >
+                        {expanded ? (
+                          <ChevronUp className="h-3.5 w-3.5" />
+                        ) : (
+                          <ChevronDown className="h-3.5 w-3.5" />
+                        )}
+                        Detail
+                      </button>
+                    </div>
                   </div>
 
-                  <div className="mt-3 flex items-end justify-between gap-2">
-                    <div>
-                      <p className="text-base font-bold tabular-nums text-gold">
-                        {formatRupiah(order.totalAmount)}
-                      </p>
-                      <p className="text-[10px] text-lavender/60">
-                        {PAYMENT_METHOD_LABEL[order.paymentMethod] ?? order.paymentMethod} &middot;{" "}
-                        {order.items.length} item &middot; kirim {formatDate(order.deliveryDate)}
-                      </p>
+                  {expanded && (
+                    <div className="border-t border-white/5 bg-[#16201C]/60 px-3.5 py-3">
+                      <OrderDetail order={order} />
                     </div>
+                  )}
+
+                  <div className="flex gap-2 border-t border-white/5 p-2.5">
                     <button
                       type="button"
-                      onClick={() => setExpandedId(expanded ? null : order.id)}
-                      className="btn-ghost"
+                      onClick={() => void printPdf(order)}
+                      disabled={busyId === order.id}
+                      className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-gold/20 bg-[#14181A] px-2 py-2 text-[11px] font-semibold text-lavender transition-colors duration-150 hover:border-[#2E8B57]/45 hover:bg-emerald-950/40 hover:text-champagne disabled:opacity-60"
                     >
-                      {expanded ? (
-                        <ChevronUp className="h-3.5 w-3.5" />
+                      {busyId === order.id ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       ) : (
-                        <ChevronDown className="h-3.5 w-3.5" />
+                        <Download className="h-3.5 w-3.5" />
                       )}
-                      Detail
+                      Cetak Nota
                     </button>
-                  </div>
-                </div>
-
-                {expanded && (
-                  <div className="border-t border-white/5 bg-[#16201C]/60 px-4 py-3">
-                    <ul className="space-y-1.5">
-                      {order.items.map((item) => (
-                        <li key={item.id} className="flex items-baseline justify-between gap-3 text-[11px]">
-                          <span className="min-w-0 flex-1 truncate text-ivory">{item.productName}</span>
-                          <span className="whitespace-nowrap text-lavender">
-                            {formatQty(item.quantity)} {item.unit}
-                          </span>
-                          <span className="w-24 whitespace-nowrap text-right font-semibold text-gold">
-                            {formatRupiah(item.subtotal)}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                    <div className="mt-2.5 space-y-1 border-t border-white/5 pt-2 text-[11px]">
-                      <div className="flex justify-between text-lavender">
-                        <span>Diskon</span>
-                        <span>{formatRupiah(order.discount)}</span>
-                      </div>
-                      <div className="flex justify-between text-lavender">
-                        <span>Ongkir</span>
-                        <span>{formatRupiah(order.shippingCost)}</span>
-                      </div>
-                      <div className="flex justify-between font-bold text-gold">
-                        <span>Grand Total</span>
-                        <span>{formatRupiah(order.totalAmount)}</span>
-                      </div>
-                    </div>
-                    {order.customerAddress && (
-                      <p className="mt-2 border-t border-white/5 pt-2 text-[10px] leading-relaxed text-lavender">
-                        <span className="font-semibold">Alamat:</span> {order.customerAddress}
-                      </p>
+                    <a
+                      href={buildWhatsAppUrl(order)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#25D366]/30 bg-[#25D366]/10 px-2 py-2 text-[11px] font-semibold text-[#7FE0A3] transition-colors duration-150 hover:border-[#25D366]/60 hover:bg-[#25D366]/20 hover:text-[#B6F0C9]"
+                    >
+                      <MessageCircle className="h-3.5 w-3.5" />
+                      Kirim ke RUCOLA
+                    </a>
+                    {canRequestCancel(order) && (
+                      <button
+                        type="button"
+                        onClick={() => openCancelModal(order)}
+                        title="Ajukan pembatalan pesanan"
+                        aria-label={`Ajukan pembatalan ${order.invoiceNumber}`}
+                        className="flex shrink-0 items-center justify-center rounded-lg border border-red-400/25 bg-red-500/10 px-3 py-2 text-red-300 transition-colors duration-150 hover:border-red-400/50 hover:bg-red-500/20 hover:text-red-200 active:scale-[0.97]"
+                      >
+                        <XCircle className="h-3.5 w-3.5" />
+                      </button>
                     )}
-                    <p className="mt-1 flex items-center gap-1 text-[10px] text-lavender/60">
-                      <Wallet className="h-3 w-3" />
-                      {PAYMENT_METHOD_LABEL[order.paymentMethod] ?? order.paymentMethod}
-                      <CalendarDays className="ml-1.5 h-3 w-3" />
-                      Kirim {formatDate(order.deliveryDate)}
-                    </p>
                   </div>
+                </article>
+              );
+            })}
+          </div>
+        </>
+      )}
+
+      {cancelTarget && (
+        <div className="anim-fade fixed inset-0 z-[75] flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+          <form
+            onSubmit={submitCancelRequest}
+            className="anim-pop w-full rounded-t-2xl border border-red-400/20 bg-[#14181A] p-5 shadow-card sm:max-w-md sm:rounded-2xl"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-500/15 text-red-400">
+                <XCircle className="h-5 w-5" />
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setCancelTarget(null);
+                  setCancelError(null);
+                }}
+                className="rounded-lg p-2 text-lavender/60 hover:bg-aubergine hover:text-champagne"
+                aria-label="Tutup"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <h3 className="mt-3 text-base font-bold tracking-tight text-ivory">
+              Ajukan Pembatalan Pesanan
+            </h3>
+            <p className="mt-1 text-sm leading-relaxed text-lavender">
+              Nota <strong className="text-ivory">{cancelTarget.invoiceNumber}</strong> —{" "}
+              <span className="tabular-nums">{formatRupiah(cancelTarget.totalAmount)}</span>.
+              Permintaan ini akan dikonfirmasi Admin terlebih dahulu.
+            </p>
+            <label htmlFor="cancel-reason" className="label mt-4">
+              Alasan pembatalan
+            </label>
+            <textarea
+              id="cancel-reason"
+              value={cancelReason}
+              onChange={(event) => setCancelReason(event.target.value)}
+              rows={4}
+              maxLength={300}
+              required
+              minLength={5}
+              placeholder="Contoh: Pesanan tertunda, bahan sudah tidak dibutuhkan."
+              className="input resize-none"
+              autoFocus
+            />
+            <div className="mt-1 flex items-center justify-between text-[10px] text-lavender/60">
+              <span>Minimal 5 karakter.</span>
+              <span className="tabular-nums">{cancelReason.length}/300</span>
+            </div>
+            {cancelError && <p className="mt-2 text-xs text-red-300">{cancelError}</p>}
+            <div className="mt-4 flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setCancelTarget(null);
+                  setCancelError(null);
+                }}
+                disabled={requestingCancel}
+                className="btn-secondary flex-1"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={requestingCancel || cancelReason.trim().length < 5}
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-60"
+              >
+                {requestingCancel ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <XCircle className="h-4 w-4" />
                 )}
-
-                <div className="flex gap-2 border-t border-white/5 p-2.5">
-                  <button
-                    type="button"
-                    onClick={() => void printPdf(order)}
-                    disabled={busyId === order.id}
-                    className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-gold/20 bg-[#14181A] px-2 py-2 text-[11px] font-semibold text-lavender transition-colors duration-150 hover:border-[#2E8B57]/45 hover:bg-emerald-950/40 hover:text-champagne disabled:opacity-60"
-                  >
-                    {busyId === order.id ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Download className="h-3.5 w-3.5" />
-                    )}
-                    Cetak Nota
-                  </button>
-                  <a
-                    href={buildWhatsAppUrl(order)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#25D366]/30 bg-[#25D366]/10 px-2 py-2 text-[11px] font-semibold text-[#7FE0A3] transition-colors duration-150 hover:border-[#25D366]/60 hover:bg-[#25D366]/20 hover:text-[#B6F0C9]"
-                  >
-                    <MessageCircle className="h-3.5 w-3.5" />
-                    Kirim ke RUCOLA
-                  </a>
-                </div>
-              </article>
-            );
-          })}
+                Kirim Permintaan
+              </button>
+            </div>
+          </form>
         </div>
       )}
+    </div>
+  );
+}
+
+function OrderRows({
+  order,
+  expanded,
+  busy,
+  onToggle,
+  onPrint,
+  onRequestCancel,
+}: {
+  order: Order;
+  expanded: boolean;
+  busy: boolean;
+  onToggle: () => void;
+  onPrint: () => void;
+  onRequestCancel: () => void;
+}) {
+  return (
+    <>
+      <tr className="border-b border-white/5 text-sm transition-colors duration-200 hover:bg-emerald-950/30">
+        <td className="px-4 py-3">
+          <button type="button" onClick={onToggle} className="group text-left">
+            <span className="flex items-center gap-1.5 text-[11px] font-bold text-gold">
+              {order.invoiceNumber}
+              {expanded ? (
+                <ChevronUp className="h-3 w-3 text-lavender/60" />
+              ) : (
+                <ChevronDown className="h-3 w-3 text-lavender/40 group-hover:text-champagne" />
+              )}
+            </span>
+            <span className="mt-0.5 block text-[10px] text-lavender/60">
+              {formatDateTime(order.createdAt)}
+            </span>
+          </button>
+        </td>
+        <td className="px-4 py-3">
+          <p className="font-medium text-ivory">{formatDate(order.deliveryDate)}</p>
+          <p className="text-[10px] text-lavender/60">{order.items.length} item</p>
+        </td>
+        <td className="px-4 py-3 text-right font-semibold tabular-nums text-gold">
+          {formatRupiah(order.totalAmount)}
+        </td>
+        <td className="px-4 py-3 text-xs text-lavender">
+          {PAYMENT_METHOD_LABEL[order.paymentMethod] ?? order.paymentMethod}
+        </td>
+        <td className="px-4 py-3 text-center">
+          <div className="flex justify-center">
+            <OrderStatusBadge order={order} />
+          </div>
+        </td>
+        <td className="px-4 py-3">
+          <div className="flex items-center justify-end gap-1.5">
+            <button
+              type="button"
+              onClick={onPrint}
+              disabled={busy}
+              className="inline-flex items-center gap-1 rounded-lg border border-gold/20 bg-[#14181A] px-2 py-1.5 text-[10px] font-semibold text-lavender transition-colors duration-150 hover:border-[#2E8B57]/45 hover:bg-emerald-950/40 hover:text-champagne disabled:opacity-60"
+            >
+              {busy ? (
+                <Loader2 className="h-3 w-3 animate-spin" />
+              ) : (
+                <Download className="h-3 w-3" />
+              )}
+              PDF
+            </button>
+            <a
+              href={buildWhatsAppUrl(order)}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Kirim pesanan ke WhatsApp RUCOLA"
+              aria-label={`Kirim pesanan ${order.invoiceNumber} ke WhatsApp RUCOLA`}
+              className="inline-flex items-center rounded-lg border border-[#25D366]/30 bg-[#25D366]/10 px-2 py-1.5 text-[#7FE0A3] transition-colors duration-150 hover:border-[#25D366]/60 hover:bg-[#25D366]/20 hover:text-[#B6F0C9]"
+            >
+              <MessageCircle className="h-3 w-3" />
+            </a>
+            {canRequestCancel(order) && (
+              <button
+                type="button"
+                onClick={onRequestCancel}
+                title="Ajukan pembatalan pesanan"
+                aria-label={`Ajukan pembatalan ${order.invoiceNumber}`}
+                className="inline-flex items-center gap-1 rounded-lg border border-red-400/25 bg-red-500/10 px-2 py-1.5 text-[10px] font-semibold text-red-300 transition-colors duration-150 hover:border-red-400/50 hover:bg-red-500/20 hover:text-red-200 active:scale-[0.97]"
+              >
+                <XCircle className="h-3 w-3" />
+                Batal
+              </button>
+            )}
+          </div>
+        </td>
+      </tr>
+      {expanded && (
+        <tr className="border-b border-white/5 bg-[#0E1712]/70">
+          <td colSpan={6} className="px-4 py-3">
+            <OrderDetail order={order} />
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
+
+function OrderDetail({ order }: { order: Order }) {
+  return (
+    <div className="grid gap-3 lg:grid-cols-[1fr_260px]">
+      <div className="overflow-x-auto rounded-xl border border-[#2E8B57]/20 bg-[#111B16]/85">
+        <table className="w-full text-left text-[11px]">
+          <thead>
+            <tr className="border-b border-[#2E8B57]/15 bg-[#0E1712] text-[9px] font-bold uppercase tracking-wider text-gold">
+              <th className="px-3 py-2">Barang</th>
+              <th className="px-3 py-2 text-right">Qty</th>
+              <th className="px-3 py-2 text-right">Harga</th>
+              <th className="px-3 py-2 text-right">Subtotal</th>
+            </tr>
+          </thead>
+          <tbody>
+            {order.items.map((item) => (
+              <tr key={item.id} className="border-b border-white/5 last:border-0">
+                <td className="px-3 py-2 text-ivory">{item.productName}</td>
+                <td className="px-3 py-2 text-right whitespace-nowrap text-lavender">
+                  {formatQty(item.quantity)} {item.unit}
+                </td>
+                <td className="px-3 py-2 text-right whitespace-nowrap text-lavender">
+                  {formatRupiah(item.price)}
+                </td>
+                <td className="px-3 py-2 text-right whitespace-nowrap font-semibold text-gold">
+                  {formatRupiah(item.subtotal)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="space-y-2">
+        {order.cancelStatus !== "NONE" && (
+          <div
+            className={cn(
+              "rounded-xl border px-3 py-2.5 text-[10px] leading-relaxed",
+              order.cancelStatus === "APPROVED"
+                ? "border-red-400/25 bg-red-500/10 text-red-200/90"
+                : order.cancelStatus === "PENDING"
+                  ? "border-sky-400/25 bg-sky-500/10 text-sky-200/90"
+                  : "border-amber-400/25 bg-amber-500/10 text-amber-200/90"
+            )}
+          >
+            <p className="font-semibold">
+              {order.cancelStatus === "APPROVED"
+                ? "Pesanan dibatalkan"
+                : order.cancelStatus === "PENDING"
+                  ? "Menunggu konfirmasi pembatalan"
+                  : "Permintaan pembatalan ditolak"}
+            </p>
+            {order.cancelReason && <p className="mt-1">“{order.cancelReason}”</p>}
+            {order.cancelRequestedAt && (
+              <p className="mt-1 text-[9px] opacity-80">
+                Diajukan {formatDateTime(order.cancelRequestedAt)}
+              </p>
+            )}
+            {(order.cancelStatus === "APPROVED" || order.cancelStatus === "REJECTED") &&
+              order.cancelReviewedAt && (
+                <p className="text-[9px] opacity-80">
+                  {order.cancelStatus === "APPROVED" ? "Dikonfirmasi" : "Ditolak"}{" "}
+                  {formatDateTime(order.cancelReviewedAt)}
+                  {order.cancelReviewedBy ? ` oleh ${order.cancelReviewedBy}` : ""}
+                </p>
+              )}
+          </div>
+        )}
+        <div className="space-y-1 rounded-xl border border-[#2E8B57]/20 bg-[#111B16]/85 px-3 py-2.5 text-[11px]">
+          <div className="flex justify-between text-lavender">
+            <span>Diskon</span>
+            <span className="tabular-nums">{formatRupiah(order.discount)}</span>
+          </div>
+          <div className="flex justify-between text-lavender">
+            <span>Ongkir</span>
+            <span className="tabular-nums">{formatRupiah(order.shippingCost)}</span>
+          </div>
+          <div className="flex justify-between border-t border-white/5 pt-1 font-bold text-gold">
+            <span>Grand Total</span>
+            <span className="tabular-nums">{formatRupiah(order.totalAmount)}</span>
+          </div>
+        </div>
+        {order.customerAddress && (
+          <p className="rounded-xl border border-[#2E8B57]/20 bg-[#111B16]/85 px-3 py-2.5 text-[10px] leading-relaxed text-lavender">
+            <span className="font-semibold text-ivory">Alamat kirim:</span> {order.customerAddress}
+          </p>
+        )}
+        <p className="flex flex-wrap items-center gap-1 px-1 text-[10px] text-lavender/60">
+          <Wallet className="h-3 w-3" />
+          {PAYMENT_METHOD_LABEL[order.paymentMethod] ?? order.paymentMethod}
+          <CalendarDays className="ml-1.5 h-3 w-3" />
+          Kirim {formatDate(order.deliveryDate)}
+        </p>
+      </div>
     </div>
   );
 }

@@ -14,6 +14,8 @@ export async function GET() {
   const tomorrowStart = new Date(todayStart.getTime() + 86400000);
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const thirtyDaysAgo = new Date(todayStart.getTime() - 29 * 86400000);
+  // Pesanan yang dibatalkan tidak dihitung sebagai omzet/piutang.
+  const notCancelled = { not: "APPROVED" } as const;
 
   const [
     todayAgg,
@@ -25,28 +27,29 @@ export async function GET() {
     priceLogs,
   ] = await Promise.all([
     prisma.order.aggregate({
-      where: { createdAt: { gte: todayStart, lt: tomorrowStart } },
+      where: { createdAt: { gte: todayStart, lt: tomorrowStart }, cancelStatus: notCancelled },
       _sum: { totalAmount: true },
       _count: { _all: true },
     }),
     prisma.order.aggregate({
-      where: { createdAt: { gte: monthStart } },
+      where: { createdAt: { gte: monthStart }, cancelStatus: notCancelled },
       _sum: { totalAmount: true },
       _count: { _all: true },
     }),
     prisma.order.count(),
     prisma.order.aggregate({
-      where: { paymentStatus: "BELUM_LUNAS" },
+      where: { paymentStatus: "BELUM_LUNAS", cancelStatus: notCancelled },
       _sum: { totalAmount: true },
       _count: { _all: true },
     }),
     prisma.order.findMany({
-      where: { createdAt: { gte: thirtyDaysAgo } },
+      where: { createdAt: { gte: thirtyDaysAgo }, cancelStatus: notCancelled },
       select: { createdAt: true, totalAmount: true },
       orderBy: { createdAt: "asc" },
     }),
     prisma.orderItem.groupBy({
       by: ["productName"],
+      where: { order: { is: { cancelStatus: notCancelled } } },
       _sum: { subtotal: true, quantity: true },
       orderBy: { _sum: { subtotal: "desc" } },
       take: 10,

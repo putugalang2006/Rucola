@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireApiAdmin, apiError } from "@/lib/api";
+import { CANCEL_STATUS_LABEL } from "@/lib/constants";
 import { formatDate } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -45,6 +46,8 @@ export async function GET(request: Request) {
     "Alamat",
     "Metode Pembayaran",
     "Status Pembayaran",
+    "Status Pesanan",
+    "Alasan Pembatalan",
     "Rincian Barang",
     "Diskon (Rp)",
     "Ongkir (Rp)",
@@ -54,9 +57,12 @@ export async function GET(request: Request) {
 
   const lines: string[] = [header.map(csvCell).join(",")];
   let grandTotal = 0;
+  let cancelledCount = 0;
 
   orders.forEach((order, index) => {
-    grandTotal += order.totalAmount;
+    const cancelled = order.cancelStatus === "APPROVED";
+    if (cancelled) cancelledCount += 1;
+    else grandTotal += order.totalAmount;
     const detail = order.items
       .map(
         (item) =>
@@ -74,6 +80,10 @@ export async function GET(request: Request) {
         order.customerAddress ?? "",
         order.paymentMethod,
         order.paymentStatus,
+        CANCEL_STATUS_LABEL[order.cancelStatus] ?? "Aktif",
+        order.cancelStatus === "APPROVED" || order.cancelStatus === "PENDING"
+          ? order.cancelReason ?? ""
+          : "",
         detail,
         order.discount,
         order.shippingCost,
@@ -87,10 +97,13 @@ export async function GET(request: Request) {
 
   lines.push("");
   lines.push(
-    [csvCell(""), csvCell(""), csvCell(""), csvCell(""), csvCell(""), csvCell(""), csvCell(""), csvCell(""), csvCell("TOTAL"), csvCell(""), csvCell(""), csvCell(grandTotal), csvCell("")].join(",")
+    [csvCell(""), csvCell(""), csvCell(""), csvCell(""), csvCell(""), csvCell(""), csvCell(""), csvCell(""), csvCell(""), csvCell(""), csvCell("TOTAL"), csvCell(""), csvCell(""), csvCell(grandTotal), csvCell("")].join(",")
   );
   lines.push(
     [csvCell(""), csvCell("Jumlah transaksi"), csvCell(orders.length)].join(",")
+  );
+  lines.push(
+    [csvCell(""), csvCell("Transaksi dibatalkan"), csvCell(cancelledCount)].join(",")
   );
 
   const csv = `\uFEFF${lines.join("\r\n")}`;

@@ -37,37 +37,43 @@ model Product {
 }
 
 model PriceLog {
-  id         String   @id @default(cuid())
-  productId  String
-  oldPrice   Int
-  newPrice   Int
-  changedBy  String
-  changedAt  DateTime @default(now())
-  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  id        String   @id @default(cuid())
+  productId String
+  oldPrice  Int
+  newPrice  Int
+  changedBy String
+  changedAt DateTime @default(now())
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@index([changedAt])
   @@index([productId])
 }
 
 model Order {
-  id              String      @id @default(cuid())
-  invoiceNumber   String      @unique
-  customerName    String
-  customerAddress String?
-  deliveryDate    DateTime
-  paymentMethod   String
-  paymentStatus   String      @default("BELUM_LUNAS")
-  discount        Int         @default(0)
-  shippingCost    Int         @default(0)
-  totalAmount     Int
-  createdBy       String
-  customerId      String?
-  customer        User?       @relation(fields: [customerId], references: [id], onDelete: SetNull)
-  createdAt       DateTime    @default(now())
-  items           OrderItem[]
+  id                String      @id @default(cuid())
+  invoiceNumber     String      @unique
+  customerName      String
+  customerAddress   String?
+  deliveryDate      DateTime
+  paymentMethod     String
+  paymentStatus     String      @default("BELUM_LUNAS")
+  cancelStatus      String      @default("NONE")
+  cancelReason      String?
+  cancelRequestedAt DateTime?
+  cancelReviewedAt  DateTime?
+  cancelReviewedBy  String?
+  discount          Int         @default(0)
+  shippingCost      Int         @default(0)
+  totalAmount       Int
+  createdBy         String
+  customerId        String?
+  customer          User?       @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  createdAt         DateTime    @default(now())
+  items             OrderItem[]
 
   @@index([createdAt])
   @@index([paymentStatus])
+  @@index([cancelStatus])
   @@index([customerId])
 }
 

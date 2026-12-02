@@ -112,11 +112,13 @@ export async function middleware(request: NextRequest) {
     );
   }
 
-  // Pelanggan tidak boleh mengubah atau menghapus transaksi.
+  // Pelanggan hanya boleh mengubah status lewat pengajuan pembatalan
+  // (validasi aksi & kepemilikan ditangani route /api/orders/[id]).
+  // Menghapus transaksi tetap khusus Admin.
   if (
     isCustomer &&
     /^\/api\/orders\/[^/]+$/.test(pathname) &&
-    (request.method === "PATCH" || request.method === "DELETE")
+    request.method === "DELETE"
   ) {
     return NextResponse.json(
       { error: "Akses ditolak. Pelanggan hanya dapat melihat pesanannya." },

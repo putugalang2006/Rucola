@@ -28,5 +28,14 @@ export const PAYMENT_STATUS_LABEL: Record<string, string> = {
   BELUM_LUNAS: "Belum Lunas",
 };
 
+/** Status pembatalan pesanan oleh pelanggan (perlu konfirmasi Admin). */
+export const CANCEL_STATUSES = ["NONE", "PENDING", "APPROVED", "REJECTED"] as const;
+export const CANCEL_STATUS_LABEL: Record<string, string> = {
+  NONE: "Aktif",
+  PENDING: "Menunggu Konfirmasi",
+  APPROVED: "Dibatalkan",
+  REJECTED: "Pembatalan Ditolak",
+};
+
 export const SESSION_COOKIE = "rucola_session";
 export const SESSION_MAX_AGE = 60 * 60 * 24 * 7;

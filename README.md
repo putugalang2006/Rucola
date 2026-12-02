@@ -66,6 +66,8 @@ Halaman login menyediakan tiga tombol demo (**Admin**, **Staff**, **Pelanggan**)
 | Pesanan Saya (riwayat + nota milik sendiri) | ❌ (dialihkan) | ❌ (dialihkan) | ✅ |
 | Profil Saya (nama, WhatsApp, alamat, password) | ❌ | ❌ | ✅ |
 | Tandai transaksi LUNAS | ✅ | ❌ (403) | ❌ (403) |
+| Ajukan pembatalan pesanan (dengan alasan) | — | — | ✅ (hanya pesanan sendiri) |
+| Konfirmasi / tolak permintaan pembatalan | ✅ | ❌ (403) | ❌ (403) |
 | Hapus riwayat transaksi | ✅ | ❌ | ❌ (403) |
 | Dashboard keuangan & export CSV | ✅ | ❌ (redirect) | ❌ (redirect) |
 
@@ -73,7 +75,7 @@ Kontrol diterapkan berlapis:
 
 1. **Middleware** — redirect halaman & blokir API sesuai peran (dashboard/export/transaksi khusus internal, katalog read-only, pesanan khusus pelanggan).
 2. **API Route** — `requireApiAdmin()`, `requireApiStaff()`, `requireApiCustomer()` mengembalikan HTTP `403 Forbidden`.
-3. **UI** — tombol edit/tambah/hapus disembunyikan untuk Staff; menu Pelanggan hanya menampilkan Katalog, Buat Pesanan, dan Pesanan Saya.
+3. **UI** — tombol edit/tambah/hapus disembunyikan untuk Staff; menu Pelanggan hanya menampilkan Katalog, Buat Pesanan, dan Pesanan Saya. Tombol pembatalan hanya muncul pada pesanan milik pelanggan yang masih aktif/ditolak; konfirmasi pembatalan hanya tersedia untuk Admin.
 
 Pesanan yang dibuat pelanggan otomatis tersimpan dengan `customerId` miliknya, nama/alamat dari profil, diskon & ongkir `0`, dan status **Belum Lunas** sampai Admin mengonfirmasi. API `/api/orders` juga memfilter daftar agar pelanggan hanya melihat pesanannya sendiri.
 
@@ -99,10 +101,12 @@ Setiap perubahan harga (termasuk harga awal > 0) otomatis dicatat ke tabel `Pric
 - Harga & nama barang disimpan sebagai **snapshot** di `OrderItem`; server selalu memakai harga katalog terkini saat transaksi (anti-tamper).
 
 ### Pesanan Saya (`/pesanan`, Pelanggan)
-- Ringkasan jumlah pesanan, nilai belanja, dan total belum lunas.
-- Pencarian nomor invoice + filter status.
-- Kartu pesanan dengan detail item, diskon/ongkir, alamat, dan tanggal kirim.
+- Ringkasan jumlah pesanan tampil, nilai belanja, dan total belum lunas mengikuti filter.
+- Filter ala arsip: pencarian nomor invoice, rentang tanggal **Dari–Sampai**, tombol cepat **Hari ini / 7 hari / 30 hari / Bulan ini**, filter status, dan **Reset**.
+- Tabel pesanan (desktop) dengan kolom invoice/tanggal, tanggal kirim, total, metode, status, dan aksi; baris bisa di-expand untuk detail item, diskon/ongkir, alamat, dan grand total.
+- Di layar kecil, filter yang sama tampil di atas kartu pesanan.
 - **Cetak Nota** (PDF) dan **Kirim ke RUCOLA** (WhatsApp) untuk setiap pesanan.
+- **Ajukan pembatalan**: pelanggan menulis alasan (minimal 5 karakter). Status menjadi **Menunggu Konfirmasi** (biru) sampai Admin meninjaunya; setelah disetujui status berubah menjadi **Dibatalkan** (merah) dan pesanan tetap tersimpan di riwayat. Permintaan yang ditolak mengembalikan pesanan ke status aktif dan boleh diajukan ulang.
 
 ### Profil Saya (`/profil`, Pelanggan)
 - Ubah **nama usaha**, **No. WhatsApp**, dan **alamat pengiriman** (dipakai otomatis saat membuat pesanan & tercetak di nota).
@@ -120,9 +124,10 @@ Setiap perubahan harga (termasuk harga awal > 0) otomatis dicatat ke tabel `Pric
 - Filter tanggal, status, pencarian invoice/pelanggan, quick range.
 - Detail item dapat dibuka per transaksi.
 - Cetak ulang PDF kapan saja; Admin dapat menandai **LUNAS** dengan satu klik.
+- Permintaan pembatalan pelanggan muncul sebagai badge **Menunggu Konfirmasi** dengan tombol **Tinjau**: Admin dapat **Ya, Batalkan** (status jadi **Dibatalkan** merah) atau **Tolak**. Pesanan yang dibatalkan tidak dapat ditandai LUNAS dan tidak dihitung sebagai omzet/piutang, tetapi barisnya tetap ada di riwayat.
 
 ### Dashboard (`/dashboard`, Admin)
-- KPI: Omzet Hari Ini, Omzet Bulan Ini, Total Transaksi, Total Piutang.
+- KPI: Omzet Hari Ini, Omzet Bulan Ini, Total Transaksi, Total Piutang. Pesanan berstatus **Dibatalkan** dikecualikan dari omzet, piutang, tren grafik, dan produk terlaris; **Total Transaksi** tetap menghitung seluruh riwayat.
 - Grafik tren 7 & 30 hari (Recharts).
 - Top 10 produk terlaris berdasarkan pendapatan & kuantitas.
 - Log perubahan harga terbaru.
@@ -142,14 +147,14 @@ Semua animasi memakai opacity + transform (tanpa filter berat) agar tetap halus 
 npm run mobile:preview   # butuh server `npm run start` aktif
 ```
 
-Skrip `scripts/mobile-audit.mjs` membuka 8 halaman (`/login`, `/register`, `/dashboard`, `/katalog`, `/order`, `/transaksi`, `/pesanan`, `/profil`) pada viewport **390 × 844 @2x**, lalu:
+Skrip `scripts/mobile-audit.mjs` membuka 9 halaman (`/login`, `/register`, `/dashboard`, `/katalog`, `/order`, `/transaksi`, `/pesanan`, `/profil`, `/mockup`) pada viewport **390 × 844 @2x**, lalu:
 
 - memeriksa otomatis: overflow horizontal, elemen keluar layar, teks kena elipsis, kotak yang memotong konten, dan konten yang tertutup bottom-nav;
 - menyimpan screenshot per halaman + 2 rangkuman (`mobile-all-pages.png`, `mobile-all-pages-detail.png`) ke folder `mobile-preview/`.
 
 ## Nota PDF
 
-Kop resmi memuat **RUCOLA FOOD SUPLIER**, **Bedugul - Denpasar | Telp: 0815-2939-2014**, nomor invoice, tanggal, data pelanggan, rincian barang (No, Item, Qty, Satuan, Harga, Subtotal), diskon/ongkir, **GRAND TOTAL**, status pembayaran, serta kolom tanda tangan Penerima & Pengirim.
+Kop resmi memuat **RUCOLA FOOD SUPLIER**, **Bedugul - Denpasar | Telp: 0815-2939-2014**, nomor invoice, tanggal, data pelanggan, rincian barang (No, Item, Qty, Satuan, Harga, Subtotal), diskon/ongkir, **GRAND TOTAL**, status pembayaran (atau pill **DIBATALKAN** merah untuk pesanan yang dibatalkan), serta kolom tanda tangan Penerima & Pengirim.
 
 ## Struktur Penting
 
