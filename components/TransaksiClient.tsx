@@ -478,29 +478,7 @@ export default function TransaksiClient({ isAdmin }: { isAdmin: boolean }) {
                       </button>
                     </div>
 
-                    {!expanded && order.cancelStatus !== "NONE" && order.cancelReason && (
-                      <div
-                        className={cn(
-                          "mt-2.5 rounded-lg border px-2.5 py-2 text-[10px] leading-relaxed",
-                          order.cancelStatus === "APPROVED"
-                            ? "border-red-400/20 bg-red-500/10 text-red-200/90"
-                            : order.cancelStatus === "PENDING"
-                              ? "border-sky-400/25 bg-sky-500/10 text-sky-200/90"
-                              : "border-amber-400/25 bg-amber-500/10 text-amber-200/90"
-                        )}
-                      >
-                        <span className="font-semibold">Alasan pembatalan: </span>
-                        <span className="line-clamp-3" title={order.cancelReason}>
-                          “{order.cancelReason}”
-                        </span>
-                        {order.cancelStatus === "PENDING" && (
-                          <span className="mt-0.5 block text-[9px] opacity-75">
-                            Menunggu konfirmasi Admin
-                          </span>
-                        )}
-                      </div>
-                    )}
-                  </div>
+                    </div>
 
                   {expanded && (
                     <div className="border-t border-white/5 bg-[#16201C]/60 px-3.5 py-3">
@@ -521,7 +499,7 @@ export default function TransaksiClient({ isAdmin }: { isAdmin: boolean }) {
                       <button
                         type="button"
                         onClick={() => setPendingCancelReview(order)}
-                        className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-sky-400/40 bg-sky-500/10 px-2 py-2 text-[11px] font-semibold text-sky-300 transition-colors duration-150 hover:border-sky-400/60 hover:bg-sky-500/20 hover:text-sky-200"
+                        className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-sky-400/40 bg-sky-500/10 px-2 py-2 text-[11px] font-semibold text-sky-500 transition-colors duration-150 hover:border-sky-400/60 hover:bg-sky-500/20 hover:text-sky-600"
                       >
                         <Clock className="h-3.5 w-3.5" />
                         Tinjau Pembatalan
@@ -637,22 +615,24 @@ export default function TransaksiClient({ isAdmin }: { isAdmin: boolean }) {
               <span className="tabular-nums">{formatRupiah(pendingCancelReview.totalAmount)}</span>)
               meminta pembatalan pesanan.
             </p>
-            <div className="mt-3 rounded-xl border border-sky-400/25 bg-sky-500/10 px-3 py-2.5">
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-sky-300/80">
+            <div className="mt-3 rounded-xl border border-sky-400/30 bg-sky-500/10 px-3 py-2.5">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-sky-500/90">
                 Alasan pembatalan
               </p>
-              <p className="mt-1 text-xs leading-relaxed text-sky-100">
-                “{pendingCancelReview.cancelReason}”
+              <p className="mt-1 text-sm font-medium leading-relaxed text-sky-700">
+                {pendingCancelReview.cancelReason
+                  ? `“${pendingCancelReview.cancelReason}”`
+                  : "Tidak ada alasan yang dicatat."}
               </p>
               {pendingCancelReview.cancelRequestedAt && (
-                <p className="mt-1 text-[10px] text-sky-300/70">
+                <p className="mt-1 text-[10px] text-sky-600/80">
                   Diajukan {formatDateTime(pendingCancelReview.cancelRequestedAt)}
                 </p>
               )}
             </div>
             <p className="mt-3 text-[11px] leading-relaxed text-lavender">
               Jika dikonfirmasi, status pesanan menjadi{" "}
-              <strong className="text-red-300">Dibatalkan</strong> dan riwayat transaksi tetap
+              <strong className="text-red-400">Dibatalkan</strong> dan riwayat transaksi tetap
               tersimpan. Pesanan yang dibatalkan tidak dihitung sebagai omzet maupun piutang.
             </p>
             <div className="mt-4 flex gap-2">
@@ -749,7 +729,7 @@ function OrderRows({
               <button
                 type="button"
                 onClick={onReviewCancel}
-                className="inline-flex items-center gap-1 rounded-lg border border-sky-400/40 bg-sky-500/10 px-2 py-1.5 text-[10px] font-bold text-sky-300 transition-colors duration-150 hover:border-sky-400/60 hover:bg-sky-500/20 hover:text-sky-200 active:scale-[0.97]"
+                className="inline-flex items-center gap-1 rounded-lg border border-sky-400/40 bg-sky-500/10 px-2 py-1.5 text-[10px] font-bold text-sky-500 transition-colors duration-150 hover:border-sky-400/60 hover:bg-sky-500/20 hover:text-sky-600 active:scale-[0.97]"
               >
                 <Clock className="h-3 w-3" />
                 Tinjau
@@ -800,32 +780,6 @@ function OrderRows({
           </div>
         </td>
       </tr>
-      {!expanded && order.cancelStatus !== "NONE" && order.cancelReason && (
-        <tr className="border-b border-white/5 bg-[#101A16]/80">
-          <td colSpan={6} className="px-4 pb-3 pt-1.5">
-            <div
-              className={cn(
-                "flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 rounded-lg border px-3 py-2 text-[11px] leading-relaxed",
-                order.cancelStatus === "APPROVED"
-                  ? "border-red-400/20 bg-red-500/10 text-red-200/90"
-                  : order.cancelStatus === "PENDING"
-                    ? "border-sky-400/25 bg-sky-500/10 text-sky-200/90"
-                    : "border-amber-400/25 bg-amber-500/10 text-amber-200/90"
-              )}
-            >
-              <span className="font-semibold">Alasan pembatalan:</span>
-              <span className="min-w-0 flex-1">“{order.cancelReason}”</span>
-              <span className="text-[9px] font-semibold uppercase tracking-wide opacity-75">
-                {order.cancelStatus === "APPROVED"
-                  ? "Dibatalkan"
-                  : order.cancelStatus === "PENDING"
-                    ? "Menunggu konfirmasi Admin"
-                    : "Permintaan ditolak"}
-              </span>
-            </div>
-          </td>
-        </tr>
-      )}
       {expanded && (
         <tr className="border-b border-white/5 bg-[#0E1712]/70">
           <td colSpan={6} className="px-4 py-3">
@@ -874,10 +828,10 @@ function OrderDetail({ order }: { order: Order }) {
             className={cn(
               "rounded-xl border px-3 py-2.5 text-[10px] leading-relaxed",
               order.cancelStatus === "APPROVED"
-                ? "border-red-400/25 bg-red-500/10 text-red-200/90"
+                ? "border-red-400/25 bg-red-500/10 text-red-400/90"
                 : order.cancelStatus === "PENDING"
-                  ? "border-sky-400/25 bg-sky-500/10 text-sky-200/90"
-                  : "border-amber-400/25 bg-amber-500/10 text-amber-200/90"
+                  ? "border-sky-400/25 bg-sky-500/10 text-sky-600/90"
+                  : "border-amber-400/25 bg-amber-500/10 text-amber-400/90"
             )}
           >
             <p className="font-semibold">

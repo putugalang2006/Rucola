@@ -23,7 +23,7 @@ export default function OrderStatusBadge({
     return (
       <span
         className={cn(
-          "badge shrink-0 border border-red-400/45 bg-red-500/15 text-red-300",
+          "badge shrink-0 border border-red-400/45 bg-red-500/15 text-red-400",
           className
         )}
       >
@@ -37,7 +37,7 @@ export default function OrderStatusBadge({
     return (
       <span
         className={cn(
-          "badge shrink-0 border border-sky-400/40 bg-sky-500/10 text-sky-300",
+          "badge shrink-0 border border-sky-400/40 bg-sky-500/10 text-sky-500",
           className
         )}
       >

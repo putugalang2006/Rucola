@@ -492,7 +492,7 @@ export default function PesananClient({ customerName }: { customerName: string }
                         onClick={() => openCancelModal(order)}
                         title="Ajukan pembatalan pesanan"
                         aria-label={`Ajukan pembatalan ${order.invoiceNumber}`}
-                        className="flex shrink-0 items-center justify-center rounded-lg border border-red-400/25 bg-red-500/10 px-3 py-2 text-red-300 transition-colors duration-150 hover:border-red-400/50 hover:bg-red-500/20 hover:text-red-200 active:scale-[0.97]"
+                        className="flex shrink-0 items-center justify-center rounded-lg border border-red-400/25 bg-red-500/10 px-3 py-2 text-red-400 transition-colors duration-150 hover:border-red-400/50 hover:bg-red-500/20 hover:text-red-500 active:scale-[0.97]"
                       >
                         <XCircle className="h-3.5 w-3.5" />
                       </button>
@@ -554,7 +554,7 @@ export default function PesananClient({ customerName }: { customerName: string }
               <span>Minimal 5 karakter.</span>
               <span className="tabular-nums">{cancelReason.length}/300</span>
             </div>
-            {cancelError && <p className="mt-2 text-xs text-red-300">{cancelError}</p>}
+            {cancelError && <p className="mt-2 text-xs text-red-400">{cancelError}</p>}
             <div className="mt-4 flex gap-2">
               <button
                 type="button"
@@ -666,7 +666,7 @@ function OrderRows({
                 onClick={onRequestCancel}
                 title="Ajukan pembatalan pesanan"
                 aria-label={`Ajukan pembatalan ${order.invoiceNumber}`}
-                className="inline-flex items-center gap-1 rounded-lg border border-red-400/25 bg-red-500/10 px-2 py-1.5 text-[10px] font-semibold text-red-300 transition-colors duration-150 hover:border-red-400/50 hover:bg-red-500/20 hover:text-red-200 active:scale-[0.97]"
+                className="inline-flex items-center gap-1 rounded-lg border border-red-400/25 bg-red-500/10 px-2 py-1.5 text-[10px] font-semibold text-red-400 transition-colors duration-150 hover:border-red-400/50 hover:bg-red-500/20 hover:text-red-500 active:scale-[0.97]"
               >
                 <XCircle className="h-3 w-3" />
                 Batal
@@ -723,10 +723,10 @@ function OrderDetail({ order }: { order: Order }) {
             className={cn(
               "rounded-xl border px-3 py-2.5 text-[10px] leading-relaxed",
               order.cancelStatus === "APPROVED"
-                ? "border-red-400/25 bg-red-500/10 text-red-200/90"
+                ? "border-red-400/25 bg-red-500/10 text-red-400/90"
                 : order.cancelStatus === "PENDING"
-                  ? "border-sky-400/25 bg-sky-500/10 text-sky-200/90"
-                  : "border-amber-400/25 bg-amber-500/10 text-amber-200/90"
+                  ? "border-sky-400/25 bg-sky-500/10 text-sky-600/90"
+                  : "border-amber-400/25 bg-amber-500/10 text-amber-400/90"
             )}
           >
             <p className="font-semibold">
