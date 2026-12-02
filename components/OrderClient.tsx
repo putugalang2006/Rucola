@@ -24,6 +24,12 @@ import {
 } from "lucide-react";
 import { CATEGORIES, PAYMENT_METHODS, PAYMENT_METHOD_LABEL } from "@/lib/constants";
 import { buildWhatsAppUrl, downloadInvoicePdf, InvoiceOrder } from "@/lib/invoice-pdf";
+import {
+  calculateRegularShipping,
+  findShippingRegion,
+  SHIPPING_REGIONS,
+  type ShippingRegion,
+} from "@/lib/shipping";
 import { cn, formatQty, formatRupiah, toDateInputValue } from "@/lib/utils";
 import { useCart } from "./CartProvider";
 import ProductThumb from "./ProductThumb";
@@ -72,6 +78,8 @@ export default function OrderClient({ mode = "staff", profile }: OrderClientProp
   const [paymentStatus, setPaymentStatus] = useState<string>("LUNAS");
   const [discount, setDiscount] = useState("0");
   const [shippingCost, setShippingCost] = useState("0");
+  const [shippingRegion, setShippingRegion] = useState("");
+  const [shippingAuto, setShippingAuto] = useState(true);
 
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -116,9 +124,30 @@ export default function OrderClient({ mode = "staff", profile }: OrderClientProp
   );
   const discountValue = Math.max(0, Number.parseInt(discount.replace(/[^\d]/g, ""), 10) || 0);
   const shippingValue = Math.max(0, Number.parseInt(shippingCost.replace(/[^\d]/g, ""), 10) || 0);
-  const grandTotal = isCustomer
-    ? subtotal
-    : Math.max(0, subtotal - discountValue + shippingValue);
+  const selectedShippingRegion = findShippingRegion(shippingRegion);
+  const recommendedShipping = calculateRegularShipping(selectedShippingRegion, subtotal);
+  const effectiveShipping = isCustomer ? recommendedShipping : shippingValue;
+  const grandTotal = Math.max(0, subtotal - discountValue + effectiveShipping);
+
+  /** Selama Admin belum mengubah ongkir manual, tarif mengikuti zona tujuan. */
+  useEffect(() => {
+    if (isCustomer || !shippingAuto) return;
+    const region = findShippingRegion(shippingRegion);
+    if (!region) return;
+    setShippingCost(String(calculateRegularShipping(region, subtotal)));
+  }, [isCustomer, shippingAuto, shippingRegion, subtotal]);
+
+  function handleShippingRegionChange(value: string) {
+    setShippingRegion(value);
+    const region = findShippingRegion(value);
+    if (!region) {
+      setShippingAuto(false);
+      setShippingCost("0");
+      return;
+    }
+    setShippingAuto(true);
+    setShippingCost(String(calculateRegularShipping(region, subtotal)));
+  }
 
   function handleAdd(product: Product) {
     addItem(
@@ -175,6 +204,10 @@ export default function OrderClient({ mode = "staff", profile }: OrderClientProp
       setFormError("Alamat pengiriman belum diisi. Klik \"Ubah alamat\" pada kartu Dikirim ke.");
       return;
     }
+    if (!shippingRegion) {
+      setFormError("Pilih kabupaten/kota tujuan pengiriman agar ongkir dihitung otomatis.");
+      return;
+    }
     if (!isCustomer && discountValue > subtotal) {
       setFormError("Diskon tidak boleh melebihi subtotal belanja.");
       return;
@@ -197,11 +230,12 @@ export default function OrderClient({ mode = "staff", profile }: OrderClientProp
           customerAddress: isCustomer
             ? shipTo.address.trim() || null
             : customerAddress.trim() || null,
+          shippingRegency: shippingRegion,
           deliveryDate: localDelivery.toISOString(),
           paymentMethod,
           paymentStatus: isCustomer ? "BELUM_LUNAS" : paymentStatus,
           discount: isCustomer ? 0 : discountValue,
-          shippingCost: isCustomer ? 0 : shippingValue,
+          shippingCost: effectiveShipping,
           items: items.map((item) => ({
             productId: item.productId,
             quantity: item.quantity,
@@ -216,6 +250,8 @@ export default function OrderClient({ mode = "staff", profile }: OrderClientProp
       clearCart();
       setDiscount("0");
       setShippingCost("0");
+      setShippingRegion("");
+      setShippingAuto(true);
       if (!isCustomer) {
         setCustomerName("");
         setCustomerAddress("");
@@ -538,7 +574,25 @@ export default function OrderClient({ mode = "staff", profile }: OrderClientProp
                   <span>Subtotal</span>
                   <span className="font-semibold text-ivory">{formatRupiah(subtotal)}</span>
                 </div>
-                {!isCustomer && (
+                {isCustomer ? (
+                  <div className="flex items-center justify-between text-lavender">
+                    <span>Ongkir</span>
+                    <span
+                      className={cn(
+                        "font-semibold tabular-nums",
+                        effectiveShipping === 0 ? "text-champagne" : "text-ivory"
+                      )}
+                    >
+                      {selectedShippingRegion
+                        ? subtotal === 0
+                          ? "—"
+                          : effectiveShipping === 0
+                            ? "Gratis"
+                            : formatRupiah(effectiveShipping)
+                        : "Pilih tujuan"}
+                    </span>
+                  </div>
+                ) : (
                   <>
                     <div className="flex items-center justify-between text-lavender">
                       <span>Diskon (Rp)</span>
@@ -558,10 +612,24 @@ export default function OrderClient({ mode = "staff", profile }: OrderClientProp
                         min={0}
                         step={1000}
                         value={shippingCost}
-                        onChange={(event) => setShippingCost(event.target.value)}
+                        onChange={(event) => {
+                          setShippingCost(event.target.value);
+                          setShippingAuto(false);
+                        }}
                         className="w-28 rounded-lg border border-gold/30 bg-[#0E1213] px-2 py-1 text-right text-xs font-semibold text-ivory outline-none transition focus:border-[#2E8B57]/70 focus:ring-2 focus:ring-[#2E8B57]/20"
                       />
                     </div>
+                    {selectedShippingRegion && !shippingAuto && (
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => setShippingAuto(true)}
+                          className="text-[9px] font-semibold text-gold transition hover:text-champagne"
+                        >
+                          Pakai tarif zona
+                        </button>
+                      </div>
+                    )}
                   </>
                 )}
               </div>
@@ -649,6 +717,27 @@ export default function OrderClient({ mode = "staff", profile }: OrderClientProp
                       )}
                     </>
                   )}
+
+                  <div className="mt-2.5 border-t border-[#2E8B57]/15 pt-2.5">
+                    <label htmlFor="shippingRegion" className="label mb-1 text-[10px]">
+                      Kabupaten/Kota Tujuan <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      id="shippingRegion"
+                      required
+                      value={shippingRegion}
+                      onChange={(event) => handleShippingRegionChange(event.target.value)}
+                      className="input py-2 text-xs"
+                    >
+                      <option value="">Pilih kabupaten/kota…</option>
+                      {SHIPPING_REGIONS.map((region) => (
+                        <option key={region.name} value={region.name}>
+                          {region.name}
+                        </option>
+                      ))}
+                    </select>
+                    <ShippingRegionHint region={selectedShippingRegion} />
+                  </div>
                 </div>
               ) : (
                 <>
@@ -685,6 +774,27 @@ export default function OrderClient({ mode = "staff", profile }: OrderClientProp
                         className="input resize-none pl-10"
                       />
                     </div>
+                  </div>
+
+                  <div>
+                    <label htmlFor="shippingRegion" className="label">
+                      Kabupaten/Kota Tujuan <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      id="shippingRegion"
+                      required
+                      value={shippingRegion}
+                      onChange={(event) => handleShippingRegionChange(event.target.value)}
+                      className="input"
+                    >
+                      <option value="">Pilih kabupaten/kota…</option>
+                      {SHIPPING_REGIONS.map((region) => (
+                        <option key={region.name} value={region.name}>
+                          {region.name}
+                        </option>
+                      ))}
+                    </select>
+                    <ShippingRegionHint region={selectedShippingRegion} showBulk />
                   </div>
                 </>
               )}
@@ -791,8 +901,8 @@ export default function OrderClient({ mode = "staff", profile }: OrderClientProp
               </button>
               <p className="text-center text-[10px] leading-relaxed text-lavender/60">
                 {isCustomer
-                  ? "Pesanan langsung diteruskan ke admin RUCOLA dan tercatat di menu Pesanan Saya."
-                  : "Harga final mengikuti katalog saat transaksi disimpan."}
+                  ? "Pesanan langsung diteruskan ke admin RUCOLA. Ongkir dihitung otomatis sesuai kabupaten/kota tujuan."
+                  : "Harga final mengikuti katalog saat transaksi disimpan; ongkir dapat disesuaikan manual."}
               </p>
             </div>
           </form>
@@ -807,6 +917,46 @@ export default function OrderClient({ mode = "staff", profile }: OrderClientProp
           onDownload={handleDownloadAgain}
         />
       )}
+    </div>
+  );
+}
+
+function ShippingRegionHint({
+  region,
+  showBulk = false,
+}: {
+  region: ShippingRegion | null;
+  showBulk?: boolean;
+}) {
+  if (!region) {
+    return (
+      <p className="mt-1 text-[10px] leading-relaxed text-lavender/60">
+        Pilih kabupaten/kota tujuan agar ongkir dihitung otomatis.
+      </p>
+    );
+  }
+
+  const bulkLabel = region.bulkCostMax
+    ? `${formatRupiah(region.bulkCost)} – ${formatRupiah(region.bulkCostMax)}`
+    : formatRupiah(region.bulkCost);
+
+  return (
+    <div className="mt-1.5 space-y-0.5 rounded-lg border border-[#2E8B57]/20 bg-[#0E1712]/80 px-2.5 py-1.5 text-[10px] leading-relaxed text-lavender">
+      <p className="font-semibold text-champagne">{region.zoneLabel}</p>
+      <p>
+        Reguler: {region.regularCost === 0 ? "Gratis" : formatRupiah(region.regularCost)}
+        {showBulk && (
+          <>
+            {" · "}
+            Partai/Dus: {region.bulkCost === 0 ? "Gratis" : bulkLabel}
+          </>
+        )}
+      </p>
+      <p>
+        {region.freeMin > 0
+          ? `Gratis ongkir untuk belanja ≥ ${formatRupiah(region.freeMin)}.`
+          : "Gratis ongkir tanpa minimum."}
+      </p>
     </div>
   );
 }

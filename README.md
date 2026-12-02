@@ -77,7 +77,7 @@ Kontrol diterapkan berlapis:
 2. **API Route** — `requireApiAdmin()`, `requireApiStaff()`, `requireApiCustomer()` mengembalikan HTTP `403 Forbidden`.
 3. **UI** — tombol edit/tambah/hapus disembunyikan untuk Staff; menu Pelanggan hanya menampilkan Katalog, Buat Pesanan, dan Pesanan Saya. Tombol pembatalan hanya muncul pada pesanan milik pelanggan yang masih aktif/ditolak; konfirmasi pembatalan hanya tersedia untuk Admin.
 
-Pesanan yang dibuat pelanggan otomatis tersimpan dengan `customerId` miliknya, nama/alamat dari profil, diskon & ongkir `0`, dan status **Belum Lunas** sampai Admin mengonfirmasi. API `/api/orders` juga memfilter daftar agar pelanggan hanya melihat pesanannya sendiri.
+Pesanan yang dibuat pelanggan otomatis tersimpan dengan `customerId` miliknya, nama/alamat dari profil, diskon `0`, dan status **Belum Lunas** sampai Admin mengonfirmasi. Ongkir pelanggan dihitung otomatis di server dari kabupaten/kota tujuan dan tarif zonasi (tidak dapat diubah dari browser). API `/api/orders` juga memfilter daftar agar pelanggan hanya melihat pesanannya sendiri.
 
 Setiap perubahan harga (termasuk harga awal > 0) otomatis dicatat ke tabel `PriceLog` beserta nama admin yang mengubah.
 
@@ -95,10 +95,20 @@ Setiap perubahan harga (termasuk harga awal > 0) otomatis dicatat ke tabel `Pric
 - Layout 2 kolom desktop, tab Produk/Keranjang di mobile.
 - Kuantitas desimal (`0.5`, `1.25`, `2.5`) maupun bulat.
 - **Staff/Admin**: input pelanggan, alamat, tanggal kirim, metode bayar, status bayar, diskon, ongkir.
-- **Pelanggan**: nama & alamat otomatis dari profil (read-only), tapi bisa diubah langsung lewat tombol **Ubah alamat** di kartu "Dikirim ke" (tersimpan ke profil) atau lewat halaman **Profil Saya**. Tanpa input diskon/ongkir/status — selalu **Belum Lunas**.
-- Simpan transaksi → invoice `INV-RCL-YYYYMMDD-XXX` → PDF otomatis terunduh.
+- **Pelanggan**: nama & alamat otomatis dari profil (read-only), tapi bisa diubah langsung lewat tombol **Ubah alamat** di kartu "Dikirim ke" (tersimpan ke profil) atau lewat halaman **Profil Saya**. Tanpa input diskon/status — selalu **Belum Lunas**.
+- **Kabupaten/Kota Tujuan**: dropdown 9 kabupaten/kota se-Bali (Zona 1–4). Admin mendapat isian ongkir otomatis dari tarif reguler zona dan tetap bisa menyesuaikannya manual (mis. tarif partai/dus); pelanggan mendapat ongkir otomatis yang dihitung server. Total belanja langsung mencakup ongkir, dan gratis ongkir berlaku saat subtotal mencapai batas zona.
+- Simpan transaksi → invoice `INV-RCL-YYYYMMDD-XXX` → PDF otomatis terunduh. Kabupaten/kota tujuan ikut tercetak di nota, detail transaksi, dan pesan WhatsApp.
 - Modal sukses: **Download Ulang PDF** dan **Kirim ke WhatsApp**.
 - Harga & nama barang disimpan sebagai **snapshot** di `OrderItem`; server selalu memakai harga katalog terkini saat transaksi (anti-tamper).
+
+| Zona | Kabupaten/Kota | Reguler (≤20 kg) | Partai/Dus (20–100 kg) | Gratis Ongkir |
+|---|---|---|---|---|
+| 1 (Inti) | Kota Denpasar, Kabupaten Badung | Gratis | Gratis | Tanpa minimum |
+| 2 (Berbatasan) | Kabupaten Gianyar, Kabupaten Tabanan | Rp20.000 | Rp50.000 | Subtotal ≥ Rp750.000 |
+| 3 (Menengah) | Kabupaten Klungkung, Kabupaten Bangli | Rp35.000 | Rp85.000 | Subtotal ≥ Rp1.250.000 |
+| 4 (Jauh) | Kabupaten Karangasem, Buleleng, Jembrana | Rp65.000 | Rp150.000–Rp185.000 | Subtotal ≥ Rp2.000.000 |
+
+Tarif reguler dipakai untuk perhitungan otomatis; tarif partai/dus ditampilkan sebagai acuan dan dapat diisi manual oleh Admin.
 
 ### Pesanan Saya (`/pesanan`, Pelanggan)
 - Ringkasan jumlah pesanan tampil, nilai belanja, dan total belum lunas mengikuti filter.
@@ -154,7 +164,7 @@ Skrip `scripts/mobile-audit.mjs` membuka 9 halaman (`/login`, `/register`, `/das
 
 ## Nota PDF
 
-Kop resmi memuat **RUCOLA FOOD SUPLIER**, **Bedugul - Denpasar | Telp: 0815-2939-2014**, nomor invoice, tanggal, data pelanggan, rincian barang (No, Item, Qty, Satuan, Harga, Subtotal), diskon/ongkir, **GRAND TOTAL**, status pembayaran (atau pill **DIBATALKAN** merah untuk pesanan yang dibatalkan), serta kolom tanda tangan Penerima & Pengirim.
+Kop resmi memuat **RUCOLA FOOD SUPLIER**, **Bedugul - Denpasar | Telp: 0815-2939-2014**, nomor invoice, tanggal, data pelanggan, kabupaten/kota tujuan, rincian barang (No, Item, Qty, Satuan, Harga, Subtotal), diskon/ongkir, **GRAND TOTAL**, status pembayaran (atau pill **DIBATALKAN** merah untuk pesanan yang dibatalkan), serta kolom tanda tangan Penerima & Pengirim.
 
 ## Struktur Penting
 
@@ -165,7 +175,7 @@ app/
   mockup/                                    # showcase mockup (publik)
   api/auth|products|orders|dashboard|export  # API routes
 components/                                 # UI client components
-lib/                                        # auth, roles, prisma, PDF, utils
+lib/                                        # auth, roles, prisma, PDF, zonasi ongkir, utils
 prisma/schema.prisma                        # 5 model + relasi (Order→User pelanggan)
 prisma/seed.ts                              # akun + 122 produk + pesanan pelanggan demo
 public/katalog/                             # 122 foto barang (700×700 JPG)

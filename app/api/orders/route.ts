@@ -6,6 +6,7 @@ import {
   PAYMENT_METHODS,
   PAYMENT_STATUSES,
 } from "@/lib/constants";
+import { calculateRegularShipping, findShippingRegion } from "@/lib/shipping";
 import { dateKey, startOfDay } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -102,6 +103,18 @@ export async function POST(request: Request) {
         : null;
   }
 
+  const rawShippingRegency =
+    typeof input.shippingRegency === "string" ? input.shippingRegency.trim() : "";
+  const shippingRegion = rawShippingRegency
+    ? findShippingRegion(rawShippingRegency)
+    : null;
+  if (rawShippingRegency && !shippingRegion) {
+    return apiError("Kabupaten/kota tujuan pengiriman tidak valid.");
+  }
+  if (isCustomer && !shippingRegion) {
+    return apiError("Pilih kabupaten/kota tujuan pengiriman.");
+  }
+
   const deliveryDate = new Date(String(input.deliveryDate ?? ""));
   if (Number.isNaN(deliveryDate.getTime())) {
     return apiError("Tanggal kirim tidak valid.");
@@ -120,8 +133,8 @@ export async function POST(request: Request) {
   }
 
   const discount = isCustomer ? 0 : input.discount ?? 0;
-  const shippingCost = isCustomer ? 0 : input.shippingCost ?? 0;
-  if (!isNonNegativeInt(discount) || !isNonNegativeInt(shippingCost)) {
+  const shippingInput = isCustomer ? 0 : input.shippingCost ?? 0;
+  if (!isNonNegativeInt(discount) || !isNonNegativeInt(shippingInput)) {
     return apiError("Diskon dan ongkir harus angka bulat tidak negatif.");
   }
 
@@ -179,6 +192,11 @@ export async function POST(request: Request) {
   if (discount > subtotal) {
     return apiError("Diskon tidak boleh melebihi subtotal belanja.");
   }
+
+  // Pelanggan tidak boleh menentukan ongkir sendiri: hitung dari zona tujuan.
+  const shippingCost = isCustomer
+    ? calculateRegularShipping(shippingRegion, subtotal)
+    : shippingInput;
   const totalAmount = subtotal - discount + shippingCost;
 
   const now = new Date();
@@ -200,6 +218,7 @@ export async function POST(request: Request) {
           invoiceNumber,
           customerName,
           customerAddress,
+          shippingRegency: shippingRegion?.name ?? null,
           deliveryDate,
           paymentMethod,
           paymentStatus,

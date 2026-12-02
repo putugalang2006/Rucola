@@ -54,6 +54,7 @@ model Order {
   invoiceNumber     String      @unique
   customerName      String
   customerAddress   String?
+  shippingRegency   String?
   deliveryDate      DateTime
   paymentMethod     String
   paymentStatus     String      @default("BELUM_LUNAS")

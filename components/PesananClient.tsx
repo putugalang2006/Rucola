@@ -766,10 +766,21 @@ function OrderDetail({ order }: { order: Order }) {
             <span className="tabular-nums">{formatRupiah(order.totalAmount)}</span>
           </div>
         </div>
-        {order.customerAddress && (
-          <p className="rounded-xl border border-[#2E8B57]/20 bg-[#111B16]/85 px-3 py-2.5 text-[10px] leading-relaxed text-lavender">
-            <span className="font-semibold text-ivory">Alamat kirim:</span> {order.customerAddress}
-          </p>
+        {(order.shippingRegency || order.customerAddress) && (
+          <div className="space-y-1 rounded-xl border border-[#2E8B57]/20 bg-[#111B16]/85 px-3 py-2.5 text-[10px] leading-relaxed text-lavender">
+            {order.shippingRegency && (
+              <p>
+                <span className="font-semibold text-ivory">Kabupaten/Kota tujuan:</span>{" "}
+                {order.shippingRegency}
+              </p>
+            )}
+            {order.customerAddress && (
+              <p>
+                <span className="font-semibold text-ivory">Alamat kirim:</span>{" "}
+                {order.customerAddress}
+              </p>
+            )}
+          </div>
         )}
         <p className="flex flex-wrap items-center gap-1 px-1 text-[10px] text-lavender/60">
           <Wallet className="h-3 w-3" />

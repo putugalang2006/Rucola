@@ -15,6 +15,7 @@ export type InvoiceOrder = {
   invoiceNumber: string;
   customerName: string;
   customerAddress?: string | null;
+  shippingRegency?: string | null;
   deliveryDate: string | Date;
   paymentMethod: string;
   paymentStatus: string;
@@ -281,6 +282,9 @@ export function createInvoicePdf(order: InvoiceOrder, logo?: string | null): jsP
     ["METODE BAYAR", PAYMENT_METHOD_LABEL[order.paymentMethod] ?? order.paymentMethod],
     ["DIBUAT OLEH", order.createdBy],
   ];
+  if (order.shippingRegency) {
+    infoRows.push(["TUJUAN", order.shippingRegency]);
+  }
 
   let infoY = 61;
   for (const [label, value] of infoRows) {
@@ -530,6 +534,7 @@ export function buildWhatsAppUrl(order: InvoiceOrder): string {
     "",
     `Nota: ${order.invoiceNumber}`,
     `Pelanggan: ${order.customerName}`,
+    ...(order.shippingRegency ? [`Tujuan: ${order.shippingRegency}`] : []),
     `Tanggal kirim: ${formatDate(order.deliveryDate)}`,
     `Pembayaran: ${order.paymentMethod} (${paymentLabel})`,
     ...(cancelLabel ? [`Status pesanan: ${cancelLabel}`] : []),

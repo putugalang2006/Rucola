@@ -870,10 +870,21 @@ function OrderDetail({ order }: { order: Order }) {
           <span>Grand Total</span>
           <span>{formatRupiah(order.totalAmount)}</span>
         </div>
-        {order.customerAddress && (
-          <p className="border-t border-white/5 pt-1.5 text-[10px] leading-relaxed text-lavender">
-            <span className="font-semibold text-lavender">Alamat:</span> {order.customerAddress}
-          </p>
+        {(order.shippingRegency || order.customerAddress) && (
+          <div className="space-y-1 border-t border-white/5 pt-1.5 text-[10px] leading-relaxed text-lavender">
+            {order.shippingRegency && (
+              <p>
+                <span className="font-semibold text-lavender">Tujuan:</span>{" "}
+                {order.shippingRegency}
+              </p>
+            )}
+            {order.customerAddress && (
+              <p>
+                <span className="font-semibold text-lavender">Alamat:</span>{" "}
+                {order.customerAddress}
+              </p>
+            )}
+          </div>
         )}
         <p className="flex items-center gap-1 pt-0.5 text-[10px] text-lavender/60">
           <Wallet className="h-3 w-3" />
