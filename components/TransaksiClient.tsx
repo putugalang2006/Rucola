@@ -477,6 +477,29 @@ export default function TransaksiClient({ isAdmin }: { isAdmin: boolean }) {
                         Detail
                       </button>
                     </div>
+
+                    {!expanded && order.cancelStatus !== "NONE" && order.cancelReason && (
+                      <div
+                        className={cn(
+                          "mt-2.5 rounded-lg border px-2.5 py-2 text-[10px] leading-relaxed",
+                          order.cancelStatus === "APPROVED"
+                            ? "border-red-400/20 bg-red-500/10 text-red-200/90"
+                            : order.cancelStatus === "PENDING"
+                              ? "border-sky-400/25 bg-sky-500/10 text-sky-200/90"
+                              : "border-amber-400/25 bg-amber-500/10 text-amber-200/90"
+                        )}
+                      >
+                        <span className="font-semibold">Alasan pembatalan: </span>
+                        <span className="line-clamp-3" title={order.cancelReason}>
+                          “{order.cancelReason}”
+                        </span>
+                        {order.cancelStatus === "PENDING" && (
+                          <span className="mt-0.5 block text-[9px] opacity-75">
+                            Menunggu konfirmasi Admin
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   {expanded && (
@@ -777,6 +800,32 @@ function OrderRows({
           </div>
         </td>
       </tr>
+      {!expanded && order.cancelStatus !== "NONE" && order.cancelReason && (
+        <tr className="border-b border-white/5 bg-[#101A16]/80">
+          <td colSpan={6} className="px-4 pb-3 pt-1.5">
+            <div
+              className={cn(
+                "flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 rounded-lg border px-3 py-2 text-[11px] leading-relaxed",
+                order.cancelStatus === "APPROVED"
+                  ? "border-red-400/20 bg-red-500/10 text-red-200/90"
+                  : order.cancelStatus === "PENDING"
+                    ? "border-sky-400/25 bg-sky-500/10 text-sky-200/90"
+                    : "border-amber-400/25 bg-amber-500/10 text-amber-200/90"
+              )}
+            >
+              <span className="font-semibold">Alasan pembatalan:</span>
+              <span className="min-w-0 flex-1">“{order.cancelReason}”</span>
+              <span className="text-[9px] font-semibold uppercase tracking-wide opacity-75">
+                {order.cancelStatus === "APPROVED"
+                  ? "Dibatalkan"
+                  : order.cancelStatus === "PENDING"
+                    ? "Menunggu konfirmasi Admin"
+                    : "Permintaan ditolak"}
+              </span>
+            </div>
+          </td>
+        </tr>
+      )}
       {expanded && (
         <tr className="border-b border-white/5 bg-[#0E1712]/70">
           <td colSpan={6} className="px-4 py-3">

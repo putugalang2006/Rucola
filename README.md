@@ -124,7 +124,7 @@ Setiap perubahan harga (termasuk harga awal > 0) otomatis dicatat ke tabel `Pric
 - Filter tanggal, status, pencarian invoice/pelanggan, quick range.
 - Detail item dapat dibuka per transaksi.
 - Cetak ulang PDF kapan saja; Admin dapat menandai **LUNAS** dengan satu klik.
-- Permintaan pembatalan pelanggan muncul sebagai badge **Menunggu Konfirmasi** dengan tombol **Tinjau**: Admin dapat **Ya, Batalkan** (status jadi **Dibatalkan** merah) atau **Tolak**. Pesanan yang dibatalkan tidak dapat ditandai LUNAS dan tidak dihitung sebagai omzet/piutang, tetapi barisnya tetap ada di riwayat.
+- Permintaan pembatalan pelanggan muncul sebagai badge **Menunggu Konfirmasi**; **alasan pembatalan langsung terlihat** di bawah baris transaksi (desktop) atau di dalam kartu (mobile), tanpa perlu membuka detail. Tombol **Tinjau** membuka modal konfirmasi untuk **Ya, Batalkan** (status jadi **Dibatalkan** merah) atau **Tolak**. Pesanan yang dibatalkan tidak dapat ditandai LUNAS dan tidak dihitung sebagai omzet/piutang, tetapi barisnya tetap ada di riwayat.
 
 ### Dashboard (`/dashboard`, Admin)
 - KPI: Omzet Hari Ini, Omzet Bulan Ini, Total Transaksi, Total Piutang. Pesanan berstatus **Dibatalkan** dikecualikan dari omzet, piutang, tren grafik, dan produk terlaris; **Total Transaksi** tetap menghitung seluruh riwayat.
