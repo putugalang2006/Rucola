@@ -5,14 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
+  ChevronDown,
   Eye,
   EyeOff,
   Loader2,
   Lock,
   Mail,
-  ShieldCheck,
-  Store,
-  UserRound,
 } from "lucide-react";
 import { ROLE_LABEL, homeForRole, type AppRole } from "@/lib/roles";
 
@@ -22,7 +20,14 @@ const DEMO = {
   pelanggan: { email: "pelanggan@rucola.com", password: "pelanggan123" },
 };
 
+const DEMO_ROLE: Record<keyof typeof DEMO, AppRole> = {
+  admin: "ADMIN",
+  staff: "STAFF",
+  pelanggan: "CUSTOMER",
+};
+
 type AuthenticatedUser = { name: string; role: string };
+type DemoAccount = keyof typeof DEMO | "";
 
 type LoginFormProps = {
   /** Dipanggil setelah autentikasi berhasil; kalau tidak diberikan, form redirect langsung. */
@@ -33,6 +38,7 @@ export default function LoginForm({ onSuccess }: LoginFormProps) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [demo, setDemo] = useState<DemoAccount>("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -77,68 +83,26 @@ export default function LoginForm({ onSuccess }: LoginFormProps) {
     await authenticate({ email, password });
   }
 
-  async function loginAsDemo(type: keyof typeof DEMO) {
-    setEmail(DEMO[type].email);
-    setPassword(DEMO[type].password);
+  async function handleDemoChange(event: React.ChangeEvent<HTMLSelectElement>) {
+    const value = event.target.value as DemoAccount;
+    if (!value) return;
+
+    const credentials = DEMO[value];
+    setDemo(value);
+    setEmail(credentials.email);
+    setPassword(credentials.password);
     setShowPassword(false);
-    await authenticate(DEMO[type], `Mode: Demo ${ROLE_LABEL[type === "pelanggan" ? "CUSTOMER" : type === "admin" ? "ADMIN" : "STAFF"]}`);
+    setError(null);
+
+    try {
+      await authenticate(credentials, `Mode: Demo ${ROLE_LABEL[DEMO_ROLE[value]]}`);
+    } finally {
+      setDemo("");
+    }
   }
 
   return (
     <div className="space-y-3.5">
-      <div className="grid grid-cols-3 gap-1.5">
-        <button
-          type="button"
-          disabled={loading}
-          onClick={() => void loginAsDemo("admin")}
-          className="group flex flex-col items-center gap-1 rounded-xl border border-gold/30 bg-[#1C2224]/70 px-1.5 py-2.5 text-center transition hover:border-gold/60 hover:bg-[#182020] disabled:cursor-not-allowed disabled:opacity-60 sm:flex-row sm:gap-1.5 sm:px-2 sm:py-2 sm:text-left"
-        >
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#4E9B78] to-[#1E5B45] text-white shadow-gold-sm">
-            <ShieldCheck className="h-3.5 w-3.5" />
-          </span>
-          <span className="min-w-0">
-            <span className="block truncate text-[11px] font-semibold text-champagne">Admin</span>
-            <span className="block truncate text-[9px] text-gold/80">Akses penuh</span>
-          </span>
-        </button>
-        <button
-          type="button"
-          disabled={loading}
-          onClick={() => void loginAsDemo("staff")}
-          className="group flex flex-col items-center gap-1 rounded-xl border border-[#2E8B57]/30 bg-[#14181A]/80 px-1.5 py-2.5 text-center transition hover:border-gold/40 hover:bg-[#1C2224] disabled:cursor-not-allowed disabled:opacity-60 sm:flex-row sm:gap-1.5 sm:px-2 sm:py-2 sm:text-left"
-        >
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#17332A] text-lavender ring-1 ring-gold/20">
-            <UserRound className="h-3.5 w-3.5" />
-          </span>
-          <span className="min-w-0">
-            <span className="block truncate text-[11px] font-semibold text-ivory">Staff</span>
-            <span className="block truncate text-[9px] text-lavender">Order &amp; nota</span>
-          </span>
-        </button>
-        <button
-          type="button"
-          disabled={loading}
-          onClick={() => void loginAsDemo("pelanggan")}
-          className="group flex flex-col items-center gap-1 rounded-xl border border-[#2E8B57]/25 bg-[#0D1612] px-1.5 py-2.5 text-center transition hover:border-[#2E8B57]/60 hover:bg-[#12201A] disabled:cursor-not-allowed disabled:opacity-60 sm:flex-row sm:gap-1.5 sm:px-2 sm:py-2 sm:text-left"
-        >
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#0F2E23] text-[#8FC7AA] ring-1 ring-[#2E8B57]/30">
-            <Store className="h-3.5 w-3.5" />
-          </span>
-          <span className="min-w-0">
-            <span className="block truncate text-[11px] font-semibold text-ivory">Pelanggan</span>
-            <span className="block truncate text-[9px] text-[#8FC7AA]">Pesan sendiri</span>
-          </span>
-        </button>
-      </div>
-
-      <div className="flex items-center gap-3">
-        <div className="h-px flex-1 bg-gold/15" />
-        <span className="text-[9px] font-semibold uppercase tracking-wider text-lavender/60">
-          atau masuk manual
-        </span>
-        <div className="h-px flex-1 bg-gold/15" />
-      </div>
-
       <form onSubmit={handleSubmit} className="space-y-3">
         <div>
           <label htmlFor="email" className="label">
@@ -152,7 +116,10 @@ export default function LoginForm({ onSuccess }: LoginFormProps) {
               autoComplete="email"
               required
               value={email}
-              onChange={(event) => setEmail(event.target.value)}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                setDemo("");
+              }}
               placeholder="nama@rucola.com"
               className="input pl-10"
             />
@@ -171,7 +138,10 @@ export default function LoginForm({ onSuccess }: LoginFormProps) {
               autoComplete="current-password"
               required
               value={password}
-              onChange={(event) => setPassword(event.target.value)}
+              onChange={(event) => {
+                setPassword(event.target.value);
+                setDemo("");
+              }}
               placeholder="Masukkan password"
               className="input pl-10 pr-11"
             />
@@ -183,6 +153,33 @@ export default function LoginForm({ onSuccess }: LoginFormProps) {
             >
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
+          </div>
+        </div>
+
+        <div>
+          <label
+            htmlFor="demo-account"
+            className="label flex items-center justify-between text-[10px] text-lavender/65"
+          >
+            <span>Akun demo</span>
+            <span className="font-normal normal-case tracking-normal text-lavender/45">
+              opsional
+            </span>
+          </label>
+          <div className="relative">
+            <select
+              id="demo-account"
+              value={demo}
+              onChange={(event) => void handleDemoChange(event)}
+              disabled={loading}
+              className="input appearance-none pr-10 text-[12px]"
+            >
+              <option value="">Pilih akun demo untuk masuk</option>
+              <option value="admin">Admin - akses penuh</option>
+              <option value="staff">Staff - order &amp; nota</option>
+              <option value="pelanggan">Pelanggan - pesan sendiri</option>
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-lavender/60" />
           </div>
         </div>
 
@@ -205,11 +202,7 @@ export default function LoginForm({ onSuccess }: LoginFormProps) {
         </button>
       </form>
 
-      <div className="space-y-2 text-center">
-        <p className="text-[9px] leading-relaxed text-lavender/50">
-          Demo: admin@rucola.com / admin123 &middot; staff@rucola.com / staff123 &middot;
-          pelanggan@rucola.com / pelanggan123
-        </p>
+      <div className="text-center">
         <p className="text-[11px] text-lavender">
           Belum punya akun?{" "}
           <Link

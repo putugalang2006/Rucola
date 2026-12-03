@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 /**
  * Intro singkat halaman login.
  * Durasi tampil ±2 detik, lalu memudar & terangkat 10px selama 0.5 detik.
- * Komponen ini hanya dirender sekali per tab (lihat sessionStorage di LoginScreen).
+ * Dimainkan setiap kali halaman login dimuat atau di-refresh.
  */
 export default function LoginSplash() {
   return (

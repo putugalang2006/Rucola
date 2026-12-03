@@ -29,8 +29,7 @@ type Session = {
 /** Total durasi koreografi overlay (ms) sebelum redirect. */
 const OVERLAY_DURATION = 2200;
 
-/** Splash hanya tampil sekali per tab; durasi tampil sebelum exit 0.5 detik. */
-const INTRO_SEEN_KEY = "rucola_intro_seen";
+/** Durasi splash sebelum exit 0.5 detik. */
 const INTRO_HOLD_MS = 2000;
 
 type LoginScreenProps = {
@@ -56,25 +55,11 @@ export default function LoginScreen({ company, skipIntro = false }: LoginScreenP
   }, []);
 
   /**
-   * Tampilkan intro hanya pada kunjungan pertama di tab ini.
-   * Flag baru disimpan saat intro selesai, sehingga refresh setelahnya
-   * langsung menampilkan form login.
+   * Intro tampil setiap kali halaman login dimuat atau di-refresh.
+   * Hanya pratinjau internal dan reduced motion yang melewatinya.
    */
   useEffect(() => {
     if (skipIntro || reduceMotion) {
-      setShowIntro(false);
-      setLoginReady(true);
-      return;
-    }
-
-    let hasSeenIntro = false;
-    try {
-      hasSeenIntro = window.sessionStorage.getItem(INTRO_SEEN_KEY) === "1";
-    } catch {
-      // sessionStorage bisa diblokir; intro tetap ditampilkan.
-    }
-
-    if (hasSeenIntro) {
       setShowIntro(false);
       setLoginReady(true);
       return;
@@ -84,11 +69,6 @@ export default function LoginScreen({ company, skipIntro = false }: LoginScreenP
     setLoginReady(false);
 
     const timer = window.setTimeout(() => {
-      try {
-        window.sessionStorage.setItem(INTRO_SEEN_KEY, "1");
-      } catch {
-        // abaikan
-      }
       setShowIntro(false);
       setLoginReady(true);
     }, INTRO_HOLD_MS);
