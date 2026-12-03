@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import LoginForm from "./LoginForm";
+import LoginSplash from "./LoginSplash";
 import LoginSuccessOverlay from "./LoginSuccessOverlay";
 import { homeForRole, type AppRole } from "@/lib/roles";
 
@@ -28,10 +29,22 @@ type Session = {
 /** Total durasi koreografi overlay (ms) sebelum redirect. */
 const OVERLAY_DURATION = 2200;
 
-export default function LoginScreen({ company }: { company: LoginCompany }) {
+/** Splash hanya tampil sekali per tab; durasi tampil sebelum exit 0.5 detik. */
+const INTRO_SEEN_KEY = "rucola_intro_seen";
+const INTRO_HOLD_MS = 2000;
+
+type LoginScreenProps = {
+  company: LoginCompany;
+  /** Lewati intro untuk pratinjau internal / audit mobile. */
+  skipIntro?: boolean;
+};
+
+export default function LoginScreen({ company, skipIntro = false }: LoginScreenProps) {
   const router = useRouter();
   const reduceMotion = useReducedMotion();
   const [session, setSession] = useState<Session | null>(null);
+  const [showIntro, setShowIntro] = useState(false);
+  const [loginReady, setLoginReady] = useState(false);
 
   const handleSuccess = useCallback(({ user, modeLabel }: LoginSuccessPayload) => {
     setSession({
@@ -41,6 +54,47 @@ export default function LoginScreen({ company }: { company: LoginCompany }) {
       destination: homeForRole(user.role as AppRole),
     });
   }, []);
+
+  /**
+   * Tampilkan intro hanya pada kunjungan pertama di tab ini.
+   * Flag baru disimpan saat intro selesai, sehingga refresh setelahnya
+   * langsung menampilkan form login.
+   */
+  useEffect(() => {
+    if (skipIntro || reduceMotion) {
+      setShowIntro(false);
+      setLoginReady(true);
+      return;
+    }
+
+    let hasSeenIntro = false;
+    try {
+      hasSeenIntro = window.sessionStorage.getItem(INTRO_SEEN_KEY) === "1";
+    } catch {
+      // sessionStorage bisa diblokir; intro tetap ditampilkan.
+    }
+
+    if (hasSeenIntro) {
+      setShowIntro(false);
+      setLoginReady(true);
+      return;
+    }
+
+    setShowIntro(true);
+    setLoginReady(false);
+
+    const timer = window.setTimeout(() => {
+      try {
+        window.sessionStorage.setItem(INTRO_SEEN_KEY, "1");
+      } catch {
+        // abaikan
+      }
+      setShowIntro(false);
+      setLoginReady(true);
+    }, INTRO_HOLD_MS);
+
+    return () => window.clearTimeout(timer);
+  }, [reduceMotion, skipIntro]);
 
   useEffect(() => {
     if (!session) return;
@@ -57,7 +111,16 @@ export default function LoginScreen({ company }: { company: LoginCompany }) {
   return (
     <>
       <div className="relative w-full max-w-[26rem]">
-        <div className="mb-5 flex items-center justify-center gap-3">
+        <motion.div
+          initial={false}
+          animate={loginReady ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 }}
+          transition={{
+            duration: reduceMotion ? 0 : 0.55,
+            ease: [0.22, 1, 0.36, 1],
+            delay: reduceMotion ? 0 : 0.02,
+          }}
+          className="mb-5 flex items-center justify-center gap-3"
+        >
           <div className="h-14 w-14 shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -74,17 +137,27 @@ export default function LoginScreen({ company }: { company: LoginCompany }) {
               Food Suplier
             </p>
           </div>
-        </div>
+        </motion.div>
 
-        {/* Kartu login: menyusut & memudar saat autentikasi berhasil */}
+        {/* Kartu login: muncul setelah intro, menyusut saat autentikasi berhasil */}
         <motion.div
-          initial={reduceMotion ? false : { opacity: 0, y: 14, scale: 0.985 }}
+          initial={false}
           animate={
             session
-              ? { scale: 0.93, opacity: 0.12, filter: "blur(6px)" }
-              : { scale: 1, opacity: 1, filter: "blur(0px)" }
+              ? { scale: 0.93, opacity: 0.12, y: 0, filter: "blur(6px)" }
+              : loginReady
+                ? { scale: 1, opacity: 1, y: 0, filter: "blur(0px)" }
+                : { scale: 0.985, opacity: 0, y: 26, filter: "blur(0px)" }
           }
-          transition={{ type: "spring", duration: 0.5, bounce: 0 }}
+          transition={
+            session
+              ? { type: "spring", duration: 0.5, bounce: 0 }
+              : {
+                  duration: reduceMotion ? 0 : 0.6,
+                  ease: [0.22, 1, 0.36, 1],
+                  delay: reduceMotion ? 0 : 0.13,
+                }
+          }
           className="rounded-2xl border border-gold/30 bg-[#14181A]/90 p-5 shadow-card backdrop-blur-xl sm:p-6"
         >
           <div className="mb-4 text-center">
@@ -99,10 +172,23 @@ export default function LoginScreen({ company }: { company: LoginCompany }) {
           <LoginForm onSuccess={handleSuccess} />
         </motion.div>
 
-        <p className="mt-4 text-center text-[10px] leading-relaxed tracking-wide text-lavender/60">
+        <motion.p
+          initial={false}
+          animate={loginReady ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
+          transition={{
+            duration: reduceMotion ? 0 : 0.5,
+            ease: [0.22, 1, 0.36, 1],
+            delay: reduceMotion ? 0 : 0.24,
+          }}
+          className="mt-4 text-center text-[10px] leading-relaxed tracking-wide text-lavender/60"
+        >
           {company.name} &nbsp;|&nbsp; {company.location} &nbsp;|&nbsp; Telp: {company.phone}
-        </p>
+        </motion.p>
       </div>
+
+      <AnimatePresence>
+        {showIntro && <LoginSplash key="rucola-splash" />}
+      </AnimatePresence>
 
       <LoginSuccessOverlay
         show={session !== null}

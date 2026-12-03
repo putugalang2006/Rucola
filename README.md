@@ -148,6 +148,7 @@ Tarif reguler dipakai untuk perhitungan otomatis; tarif partai/dus ditampilkan s
 Semua animasi memakai opacity + transform (tanpa filter berat) agar tetap halus di perangkat rendah, dan otomatis nonaktif saat pengguna memilih *reduced motion*.
 
 - `app/(app)/template.tsx` → transisi masuk setiap perpindahan menu (`.page-enter`).
+- `/login` → splash intro ±2 detik (logo daun, wordmark, progress bar) yang hanya tampil sekali per tab lewat `sessionStorage` (`rucola_intro_seen`); header dan kartu login menyusul dengan stagger. `?preview=1` dan *reduced motion* melewati intro.
 - Utility di `app/globals.css`: `.anim-rise` (kartu masuk + stagger lewat `animationDelay`), `.anim-fade` (baris daftar), `.anim-pop` (modal), `.bar-grow` (batang progress), `.card-lift` (angkat halus saat hover).
 - Sidebar & bottom-nav: indikator menu aktif meluncur antar item (framer-motion `layoutId`).
 

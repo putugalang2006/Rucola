@@ -23,6 +23,7 @@ export default async function LoginPage({
       <AuroraBackground />
 
       <LoginScreen
+        skipIntro={isPreview}
         company={{
           name: COMPANY.name,
           location: COMPANY.location,
