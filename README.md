@@ -142,7 +142,7 @@ Tarif reguler dipakai untuk perhitungan otomatis; tarif partai/dus ditampilkan s
 - Top 10 produk terlaris berdasarkan pendapatan & kuantitas.
 - Log perubahan harga terbaru.
 - Export laporan CSV/Excel berdasarkan rentang tanggal.
-- **Laporan penjualan PDF** 7/14/30 hari lewat tombol kecil **PDF** di kartu Tren Penjualan: total omzet, jumlah transaksi, rata-rata per hari/transaksi, rincian omzet harian, dan kontribusi tiap hari (di luar pesanan dibatalkan).
+- **Laporan penjualan PDF** 7/14/30 hari lewat tombol kecil **PDF** di kartu Tren Penjualan: total omzet, jumlah transaksi, rata-rata per hari/transaksi, rincian omzet harian, dan kontribusi tiap hari (di luar pesanan dibatalkan). Laporan selalu dibuka dalam pratinjau terlebih dahulu sebelum diunduh.
 
 ## Animasi & Motion
 
@@ -165,6 +165,8 @@ Skrip `scripts/mobile-audit.mjs` membuka 9 halaman (`/login`, `/register`, `/das
 - menyimpan screenshot per halaman + 2 rangkuman (`mobile-all-pages.png`, `mobile-all-pages-detail.png`) ke folder `mobile-preview/`.
 
 ## Nota PDF
+
+Semua nota dan laporan PDF dibuka dalam **modal pratinjau** terlebih dahulu; file baru diunduh setelah tombol **Unduh PDF** ditekan.
 
 Kop resmi memuat **RUCOLA FOOD SUPLIER**, **Bedugul - Denpasar | Telp: 0815-2939-2014**, nomor invoice, tanggal, data pelanggan, kabupaten/kota tujuan, rincian barang (No, Item, Qty, Satuan, Harga, Subtotal), diskon/ongkir, **GRAND TOTAL**, status pembayaran (atau pill **DIBATALKAN** merah untuk pesanan yang dibatalkan), serta kolom tanda tangan Penerima & Pengirim.
 

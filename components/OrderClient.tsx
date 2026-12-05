@@ -7,7 +7,6 @@ import {
   CalendarDays,
   Check,
   CheckCircle2,
-  Download,
   FileText,
   Loader2,
   MapPin,
@@ -23,7 +22,7 @@ import {
   X,
 } from "lucide-react";
 import { CATEGORIES, PAYMENT_METHODS, PAYMENT_METHOD_LABEL } from "@/lib/constants";
-import { buildWhatsAppUrl, downloadInvoicePdf, InvoiceOrder } from "@/lib/invoice-pdf";
+import { buildWhatsAppUrl, createInvoicePdfDocument, InvoiceOrder } from "@/lib/invoice-pdf";
 import {
   calculateRegularShipping,
   findShippingRegion,
@@ -32,6 +31,7 @@ import {
 } from "@/lib/shipping";
 import { cn, formatQty, formatRupiah, toDateInputValue } from "@/lib/utils";
 import { useCart } from "./CartProvider";
+import { useDocumentPreview } from "./DocumentPreview";
 import ProductThumb from "./ProductThumb";
 import { useToast } from "./Toast";
 import type { Product } from "./KatalogClient";
@@ -53,6 +53,7 @@ export default function OrderClient({ mode = "staff", profile }: OrderClientProp
   const isCustomer = mode === "customer";
   const { items, addItem, removeItem, clearCart } = useCart();
   const { toast } = useToast();
+  const { previewPdf } = useDocumentPreview();
 
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -259,10 +260,15 @@ export default function OrderClient({ mode = "staff", profile }: OrderClientProp
       setMobileTab("produk");
 
       try {
-        await downloadInvoicePdf(order);
-        toast("Transaksi tersimpan dan nota PDF berhasil dibuat.");
+        const document = await createInvoicePdfDocument(order);
+        previewPdf({
+          title: `Nota ${order.invoiceNumber}`,
+          fileName: document.fileName,
+          blob: document.blob,
+        });
+        toast("Transaksi tersimpan. Pratinjau nota sudah dibuka.", "info");
       } catch {
-        toast("Transaksi tersimpan, tetapi PDF gagal dibuat. Coba unduh ulang.", "error");
+        toast("Transaksi tersimpan, tetapi pratinjau nota gagal dibuat. Coba lagi.", "error");
       }
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Gagal menyimpan transaksi.");
@@ -271,12 +277,17 @@ export default function OrderClient({ mode = "staff", profile }: OrderClientProp
     }
   }
 
-  async function handleDownloadAgain() {
+  async function handlePreviewNota() {
     if (!successOrder) return;
     try {
-      await downloadInvoicePdf(successOrder);
+      const document = await createInvoicePdfDocument(successOrder);
+      previewPdf({
+        title: `Nota ${successOrder.invoiceNumber}`,
+        fileName: document.fileName,
+        blob: document.blob,
+      });
     } catch {
-      toast("Gagal membuat PDF. Coba lagi.", "error");
+      toast("Gagal membuat pratinjau nota. Coba lagi.", "error");
     }
   }
 
@@ -294,7 +305,7 @@ export default function OrderClient({ mode = "staff", profile }: OrderClientProp
           <p className="mt-1 text-sm text-lavender">
             {isCustomer
               ? "Pilih barang, tentukan tanggal kirim, lalu kirim pesanan ke RUCOLA."
-              : "Pilih barang, isi detail pelanggan, lalu simpan dan cetak nota PDF."}
+              : "Pilih barang, isi detail pelanggan, lalu simpan dan pratinjau nota PDF."}
           </p>
         </div>
         <Link
@@ -894,8 +905,8 @@ export default function OrderClient({ mode = "staff", profile }: OrderClientProp
                   <>
                     <FileText className="h-4 w-4" />
                     {isCustomer
-                      ? "Kirim Pesanan & Cetak Nota PDF"
-                      : "Simpan Transaksi & Cetak Nota PDF"}
+                      ? "Kirim Pesanan & Pratinjau Nota"
+                      : "Simpan Transaksi & Pratinjau Nota"}
                   </>
                 )}
               </button>
@@ -914,7 +925,7 @@ export default function OrderClient({ mode = "staff", profile }: OrderClientProp
           order={successOrder}
           isCustomer={isCustomer}
           onClose={() => setSuccessOrder(null)}
-          onDownload={handleDownloadAgain}
+          onPreview={handlePreviewNota}
         />
       )}
     </div>
@@ -1035,12 +1046,12 @@ function SuccessModal({
   order,
   isCustomer = false,
   onClose,
-  onDownload,
+  onPreview,
 }: {
   order: ApiOrder;
   isCustomer?: boolean;
   onClose: () => void;
-  onDownload: () => void;
+  onPreview: () => void;
 }) {
   return (
     <div className="anim-fade fixed inset-0 z-[75] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
@@ -1053,7 +1064,7 @@ function SuccessModal({
             {isCustomer ? "Pesanan Terkirim!" : "Transaksi Berhasil!"}
           </h2>
           <p className="mt-1 text-xs text-champagne">
-            Nota PDF sedang diunduh otomatis.
+            Pratinjau nota PDF siap diperiksa sebelum diunduh.
           </p>
         </div>
 
@@ -1093,9 +1104,9 @@ function SuccessModal({
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-            <button type="button" onClick={onDownload} className="btn-secondary text-xs">
-              <Download className="h-4 w-4" />
-              Download Ulang PDF
+            <button type="button" onClick={onPreview} className="btn-secondary text-xs">
+              <FileText className="h-4 w-4" />
+              Lihat Nota PDF
             </button>
             <a
               href={buildWhatsAppUrl(order)}

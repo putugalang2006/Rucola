@@ -25,8 +25,9 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { downloadSalesReportPdf, type SalesReportDays } from "@/lib/sales-report-pdf";
+import { createSalesReportDocument, type SalesReportDays } from "@/lib/sales-report-pdf";
 import { cn, formatDateTime, formatNumber, formatRupiah, toDateInputValue } from "@/lib/utils";
+import { useDocumentPreview } from "./DocumentPreview";
 import { useToast } from "./Toast";
 
 type SeriesPoint = { date: string; label: string; revenue: number; orders: number };
@@ -59,6 +60,7 @@ type DashboardData = {
 
 export default function DashboardClient() {
   const { toast } = useToast();
+  const { previewPdf } = useDocumentPreview();
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -100,8 +102,13 @@ export default function DashboardClient() {
     setReporting(true);
     try {
       const reportSeries = data.series30.slice(-range);
-      await downloadSalesReportPdf({ days: range, series: reportSeries });
-      toast(`Laporan penjualan ${range} hari berhasil diunduh.`, "success");
+      const document = await createSalesReportDocument({ days: range, series: reportSeries });
+      previewPdf({
+        title: `Laporan Penjualan ${range} Hari`,
+        fileName: document.fileName,
+        blob: document.blob,
+      });
+      toast("Pratinjau laporan siap. Periksa lalu unduh PDF.", "info");
     } catch (error) {
       console.error("Gagal membuat laporan penjualan PDF:", error);
       toast("Gagal membuat laporan PDF. Silakan coba lagi.", "error");
@@ -283,8 +290,8 @@ export default function DashboardClient() {
                 type="button"
                 onClick={() => void handleDownloadReport()}
                 disabled={reporting || !data}
-                title={`Unduh laporan penjualan ${range} hari (PDF)`}
-                aria-label={`Unduh laporan penjualan ${range} hari dalam PDF`}
+                title={`Pratinjau laporan penjualan ${range} hari (PDF)`}
+                aria-label={`Pratinjau laporan penjualan ${range} hari dalam PDF`}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-gold/25 bg-[#14181A] px-2.5 py-1.5 text-[10px] font-bold text-gold transition hover:border-gold/55 hover:bg-[#1C2224] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {reporting ? (

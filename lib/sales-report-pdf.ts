@@ -339,11 +339,35 @@ export function createSalesReportPdf(
   return doc;
 }
 
-export async function downloadSalesReportPdf(options: SalesReportOptions): Promise<void> {
+export type SalesReportDocument = {
+  blob: Blob;
+  fileName: string;
+};
+
+function reportFileName({ days, series }: SalesReportOptions): string {
+  const endKey = series[series.length - 1]?.date ?? "";
+  return `Laporan-Penjualan-Rucola-${days}-Hari-${fileDate(endKey)}.pdf`;
+}
+
+export async function createSalesReportDocument(
+  options: SalesReportOptions,
+): Promise<SalesReportDocument> {
   const logo = await loadLogo();
   const doc = createSalesReportPdf(options, logo);
-  const endKey = options.series[options.series.length - 1]?.date ?? "";
-  doc.save(
-    `Laporan-Penjualan-Rucola-${options.days}-Hari-${fileDate(endKey)}.pdf`,
-  );
+  return {
+    blob: doc.output("blob"),
+    fileName: reportFileName(options),
+  };
+}
+
+export async function downloadSalesReportPdf(options: SalesReportOptions): Promise<void> {
+  const { blob, fileName } = await createSalesReportDocument(options);
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

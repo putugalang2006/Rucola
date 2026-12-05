@@ -9,7 +9,6 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
-  Download,
   FileText,
   FilterX,
   Loader2,
@@ -21,7 +20,7 @@ import {
   X,
   XCircle,
 } from "lucide-react";
-import { downloadInvoicePdf, InvoiceOrder } from "@/lib/invoice-pdf";
+import { createInvoicePdfDocument, InvoiceOrder } from "@/lib/invoice-pdf";
 import {
   cn,
   formatDate,
@@ -31,6 +30,7 @@ import {
   toDateInputValue,
 } from "@/lib/utils";
 import { PAYMENT_METHOD_LABEL } from "@/lib/constants";
+import { useDocumentPreview } from "./DocumentPreview";
 import OrderStatusBadge from "./OrderStatusBadge";
 import { useToast } from "./Toast";
 
@@ -55,6 +55,7 @@ type Order = Omit<InvoiceOrder, "items"> & {
 
 export default function TransaksiClient({ isAdmin }: { isAdmin: boolean }) {
   const { toast } = useToast();
+  const { previewPdf } = useDocumentPreview();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -147,12 +148,16 @@ export default function TransaksiClient({ isAdmin }: { isAdmin: boolean }) {
     }
   }
 
-  async function printPdf(order: Order) {
+  async function openNotaPreview(order: Order) {
     try {
-      await downloadInvoicePdf(order);
-      toast(`Nota ${order.invoiceNumber} diunduh.`);
+      const document = await createInvoicePdfDocument(order);
+      previewPdf({
+        title: `Nota ${order.invoiceNumber}`,
+        fileName: document.fileName,
+        blob: document.blob,
+      });
     } catch {
-      toast("Gagal membuat PDF nota.", "error");
+      toast("Gagal membuat pratinjau nota.", "error");
     }
   }
 
@@ -416,7 +421,7 @@ export default function TransaksiClient({ isAdmin }: { isAdmin: boolean }) {
                         updating={updatingId === order.id}
                         deleting={deletingId === order.id}
                         onToggle={() => setExpandedId(expanded ? null : order.id)}
-                        onPrint={() => printPdf(order)}
+                        onPrint={() => openNotaPreview(order)}
                         onMarkPaid={() => markAsPaid(order)}
                         onReviewCancel={() => setPendingCancelReview(order)}
                         onDelete={() => setPendingDelete(order)}
@@ -489,11 +494,11 @@ export default function TransaksiClient({ isAdmin }: { isAdmin: boolean }) {
                   <div className="flex gap-2 border-t border-white/5 p-2.5">
                     <button
                       type="button"
-                      onClick={() => printPdf(order)}
+                      onClick={() => openNotaPreview(order)}
                       className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-gold/20 bg-[#14181A] px-2 py-2 text-[11px] font-semibold text-lavender transition-colors duration-150 hover:border-[#2E8B57]/45 hover:bg-emerald-950/40 hover:text-champagne"
                     >
-                      <Download className="h-3.5 w-3.5" />
-                      Cetak PDF
+                      <FileText className="h-3.5 w-3.5" />
+                      Lihat Nota
                     </button>
                     {isAdmin && order.cancelStatus === "PENDING" && (
                       <button
@@ -758,8 +763,8 @@ function OrderRows({
               onClick={onPrint}
               className="inline-flex items-center gap-1 rounded-lg border border-gold/20 bg-[#14181A] px-2 py-1.5 text-[10px] font-semibold text-lavender transition-colors duration-150 hover:border-[#2E8B57]/45 hover:bg-emerald-950/40 hover:text-champagne"
             >
-              <Download className="h-3 w-3" />
-              PDF
+              <FileText className="h-3 w-3" />
+              Nota
             </button>
             {isAdmin && (
               <button

@@ -7,7 +7,6 @@ import {
   CalendarDays,
   ChevronDown,
   ChevronUp,
-  Download,
   FileText,
   FilterX,
   Loader2,
@@ -19,7 +18,7 @@ import {
   X,
   XCircle,
 } from "lucide-react";
-import { buildWhatsAppUrl, downloadInvoicePdf, InvoiceOrder } from "@/lib/invoice-pdf";
+import { buildWhatsAppUrl, createInvoicePdfDocument, InvoiceOrder } from "@/lib/invoice-pdf";
 import {
   cn,
   formatDate,
@@ -29,6 +28,7 @@ import {
   toDateInputValue,
 } from "@/lib/utils";
 import { PAYMENT_METHOD_LABEL } from "@/lib/constants";
+import { useDocumentPreview } from "./DocumentPreview";
 import OrderStatusBadge from "./OrderStatusBadge";
 import { useToast } from "./Toast";
 
@@ -57,6 +57,7 @@ function canRequestCancel(order: Order) {
 
 export default function PesananClient({ customerName }: { customerName: string }) {
   const { toast } = useToast();
+  const { previewPdf } = useDocumentPreview();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -128,13 +129,17 @@ export default function PesananClient({ customerName }: { customerName: string }
     setTo(toDateInputValue(end));
   }
 
-  async function printPdf(order: Order) {
+  async function openNotaPreview(order: Order) {
     setBusyId(order.id);
     try {
-      await downloadInvoicePdf(order);
-      toast(`Nota ${order.invoiceNumber} diunduh.`);
+      const document = await createInvoicePdfDocument(order);
+      previewPdf({
+        title: `Nota ${order.invoiceNumber}`,
+        fileName: document.fileName,
+        blob: document.blob,
+      });
     } catch {
-      toast("Gagal membuat PDF nota.", "error");
+      toast("Gagal membuat pratinjau nota.", "error");
     } finally {
       setBusyId(null);
     }
@@ -198,7 +203,7 @@ export default function PesananClient({ customerName }: { customerName: string }
             Pesanan Saya
           </h1>
           <p className="mt-1 text-sm text-lavender">
-            Halo {customerName}, cari pesanan lama, pantau status, dan cetak nota PDF Anda di sini.
+            Halo {customerName}, cari pesanan lama, pantau status, dan pratinjau nota PDF Anda di sini.
           </p>
         </div>
         <Link href="/order" className="btn-primary self-start sm:self-auto">
@@ -395,7 +400,7 @@ export default function PesananClient({ customerName }: { customerName: string }
                         expanded={expanded}
                         busy={busyId === order.id}
                         onToggle={() => setExpandedId(expanded ? null : order.id)}
-                        onPrint={() => void printPdf(order)}
+                        onPrint={() => void openNotaPreview(order)}
                         onRequestCancel={() => openCancelModal(order)}
                       />
                     );
@@ -466,16 +471,16 @@ export default function PesananClient({ customerName }: { customerName: string }
                   <div className="flex gap-2 border-t border-white/5 p-2.5">
                     <button
                       type="button"
-                      onClick={() => void printPdf(order)}
+                      onClick={() => void openNotaPreview(order)}
                       disabled={busyId === order.id}
                       className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-gold/20 bg-[#14181A] px-2 py-2 text-[11px] font-semibold text-lavender transition-colors duration-150 hover:border-[#2E8B57]/45 hover:bg-emerald-950/40 hover:text-champagne disabled:opacity-60"
                     >
                       {busyId === order.id ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       ) : (
-                        <Download className="h-3.5 w-3.5" />
+                        <FileText className="h-3.5 w-3.5" />
                       )}
-                      Cetak Nota
+                      Lihat Nota
                     </button>
                     <a
                       href={buildWhatsAppUrl(order)}
@@ -646,9 +651,9 @@ function OrderRows({
               {busy ? (
                 <Loader2 className="h-3 w-3 animate-spin" />
               ) : (
-                <Download className="h-3 w-3" />
+                <FileText className="h-3 w-3" />
               )}
-              PDF
+              Nota
             </button>
             <a
               href={buildWhatsAppUrl(order)}

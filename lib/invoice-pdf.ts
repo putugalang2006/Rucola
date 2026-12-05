@@ -510,10 +510,32 @@ export function createInvoicePdf(order: InvoiceOrder, logo?: string | null): jsP
   return doc;
 }
 
-export async function downloadInvoicePdf(order: InvoiceOrder): Promise<void> {
+export type InvoicePdfDocument = {
+  blob: Blob;
+  fileName: string;
+};
+
+export async function createInvoicePdfDocument(
+  order: InvoiceOrder,
+): Promise<InvoicePdfDocument> {
   const logo = await loadLogo();
   const doc = createInvoicePdf(order, logo);
-  doc.save(`${order.invoiceNumber}.pdf`);
+  return {
+    blob: doc.output("blob"),
+    fileName: `${order.invoiceNumber}.pdf`,
+  };
+}
+
+export async function downloadInvoicePdf(order: InvoiceOrder): Promise<void> {
+  const { blob, fileName } = await createInvoicePdfDocument(order);
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function buildWhatsAppUrl(order: InvoiceOrder): string {

@@ -20,6 +20,7 @@ import { AppRole, ROLE_LABEL } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 import { COMPANY } from "@/lib/constants";
 import CartProvider, { useCart } from "./CartProvider";
+import DocumentPreviewProvider from "./DocumentPreview";
 import ToastProvider from "./Toast";
 
 type NavItem = {
@@ -109,7 +110,9 @@ export default function AppShell({
   return (
     <ToastProvider>
       <CartProvider>
-        <Shell user={user}>{children}</Shell>
+        <DocumentPreviewProvider>
+          <Shell user={user}>{children}</Shell>
+        </DocumentPreviewProvider>
       </CartProvider>
     </ToastProvider>
   );
