@@ -7,7 +7,9 @@ import {
   ArrowRight,
   CalendarDays,
   Download,
+  FileDown,
   FileSpreadsheet,
+  Loader2,
   ReceiptText,
   ShoppingCart,
   TrendingUp,
@@ -23,6 +25,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { downloadSalesReportPdf, type SalesReportDays } from "@/lib/sales-report-pdf";
 import { cn, formatDateTime, formatNumber, formatRupiah, toDateInputValue } from "@/lib/utils";
 import { useToast } from "./Toast";
 
@@ -59,7 +62,8 @@ export default function DashboardClient() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [range, setRange] = useState<7 | 30>(7);
+  const [range, setRange] = useState<SalesReportDays>(7);
+  const [reporting, setReporting] = useState(false);
 
   const now = useMemo(() => new Date(), []);
   const [exportFrom, setExportFrom] = useState(
@@ -86,9 +90,25 @@ export default function DashboardClient() {
     loadDashboard();
   }, [loadDashboard]);
 
-  const series = data ? (range === 7 ? data.series7 : data.series30) : [];
+  const series = data ? data.series30.slice(-range) : [];
   const maxRevenue = Math.max(...series.map((point) => point.revenue), 1);
   const topRevenue = Math.max(...(data?.topProducts.map((item) => item.revenue) ?? [0]), 1);
+
+  async function handleDownloadReport() {
+    if (!data || reporting) return;
+
+    setReporting(true);
+    try {
+      const reportSeries = data.series30.slice(-range);
+      await downloadSalesReportPdf({ days: range, series: reportSeries });
+      toast(`Laporan penjualan ${range} hari berhasil diunduh.`, "success");
+    } catch (error) {
+      console.error("Gagal membuat laporan penjualan PDF:", error);
+      toast("Gagal membuat laporan PDF. Silakan coba lagi.", "error");
+    } finally {
+      setReporting(false);
+    }
+  }
 
   function handleExport() {
     if (exportFrom && exportTo && exportFrom > exportTo) {
@@ -241,22 +261,39 @@ export default function DashboardClient() {
                 Total omzet per hari &middot; {range} hari terakhir
               </p>
             </div>
-            <div className="flex gap-1 rounded-lg border border-gold/20 bg-[#0E1213] p-0.5">
-              {([7, 30] as const).map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  onClick={() => setRange(option)}
-                  className={cn(
-                    "rounded-md px-3 py-1.5 text-[10px] font-bold transition",
-                    range === option
-                      ? "bg-gradient-to-r from-[#14402F] to-[#1E5B45] text-gold ring-1 ring-gold/40"
-                      : "text-lavender hover:text-champagne"
-                  )}
-                >
-                  {option} HARI
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex gap-1 rounded-lg border border-gold/20 bg-[#0E1213] p-0.5">
+                {([7, 14, 30] as const).map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    onClick={() => setRange(option)}
+                    className={cn(
+                      "rounded-md px-2.5 py-1.5 text-[10px] font-bold transition sm:px-3",
+                      range === option
+                        ? "bg-gradient-to-r from-[#14402F] to-[#1E5B45] text-gold ring-1 ring-gold/40"
+                        : "text-lavender hover:text-champagne"
+                    )}
+                  >
+                    {option} HARI
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleDownloadReport()}
+                disabled={reporting || !data}
+                title={`Unduh laporan penjualan ${range} hari (PDF)`}
+                aria-label={`Unduh laporan penjualan ${range} hari dalam PDF`}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-gold/25 bg-[#14181A] px-2.5 py-1.5 text-[10px] font-bold text-gold transition hover:border-gold/55 hover:bg-[#1C2224] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {reporting ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <FileDown className="h-3.5 w-3.5" />
+                )}
+                PDF
+              </button>
             </div>
           </div>
 
@@ -286,7 +323,7 @@ export default function DashboardClient() {
                     tick={{ fontSize: 9, fill: "#9FA8A2" }}
                     axisLine={false}
                     tickLine={false}
-                    interval={range === 30 ? 4 : 0}
+                    interval={range === 30 ? 4 : range === 14 ? 1 : 0}
                     dy={4}
                   />
                   <YAxis

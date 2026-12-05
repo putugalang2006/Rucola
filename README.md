@@ -138,10 +138,11 @@ Tarif reguler dipakai untuk perhitungan otomatis; tarif partai/dus ditampilkan s
 
 ### Dashboard (`/dashboard`, Admin)
 - KPI: Omzet Hari Ini, Omzet Bulan Ini, Total Transaksi, Total Piutang. Pesanan berstatus **Dibatalkan** dikecualikan dari omzet, piutang, tren grafik, dan produk terlaris; **Total Transaksi** tetap menghitung seluruh riwayat.
-- Grafik tren 7 & 30 hari (Recharts).
+- Grafik tren 7, 14 & 30 hari (Recharts).
 - Top 10 produk terlaris berdasarkan pendapatan & kuantitas.
 - Log perubahan harga terbaru.
 - Export laporan CSV/Excel berdasarkan rentang tanggal.
+- **Laporan penjualan PDF** 7/14/30 hari lewat tombol kecil **PDF** di kartu Tren Penjualan: total omzet, jumlah transaksi, rata-rata per hari/transaksi, rincian omzet harian, dan kontribusi tiap hari (di luar pesanan dibatalkan).
 
 ## Animasi & Motion
 
