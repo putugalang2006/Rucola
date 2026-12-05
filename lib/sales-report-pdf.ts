@@ -10,11 +10,15 @@ export type SalesReportPoint = {
   orders: number;
 };
 
-export type SalesReportDays = 7 | 14 | 30;
+export type SalesReportPeriod = {
+  start: string;
+  end: string;
+  label: string;
+};
 
 export type SalesReportOptions = {
-  days: SalesReportDays;
   series: SalesReportPoint[];
+  period: SalesReportPeriod;
   generatedAt?: Date;
 };
 
@@ -74,19 +78,12 @@ function tableDate(key: string): string {
   }).format(date);
 }
 
-function fileDate(key: string): string {
-  if (/^\d{8}$/.test(key)) {
-    return `${key.slice(0, 4)}-${key.slice(4, 6)}-${key.slice(6, 8)}`;
-  }
-  return new Date().toISOString().slice(0, 10);
-}
-
 /**
- * Membuat laporan penjualan A4 satu halaman.
- * Total omzet dihitung dari data dashboard yang sama (di luar pesanan dibatalkan).
+ * Membuat rekap penjualan bulanan A4 satu halaman.
+ * Hanya tanggal yang memiliki penjualan yang dimasukkan ke tabel.
  */
 export function createSalesReportPdf(
-  { days, series, generatedAt = new Date() }: SalesReportOptions,
+  { series, period, generatedAt = new Date() }: SalesReportOptions,
   logo?: string | null,
 ): jsPDF {
   const doc = new jsPDF({ unit: "mm", format: "a4", compress: true });
@@ -96,26 +93,29 @@ export function createSalesReportPdf(
   const right = pageWidth - margin;
   const contentW = pageWidth - margin * 2;
 
-  const totalRevenue = series.reduce(
+  const activeSeries = series
+    .filter((point) => point.revenue > 0 || point.orders > 0)
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  const totalRevenue = activeSeries.reduce(
     (sum, point) => sum + (Number.isFinite(point.revenue) ? point.revenue : 0),
     0,
   );
-  const totalOrders = series.reduce(
+  const totalOrders = activeSeries.reduce(
     (sum, point) => sum + (Number.isFinite(point.orders) ? point.orders : 0),
     0,
   );
-  const activeDays = series.filter((point) => point.revenue > 0).length;
-  const averageDaily = series.length > 0 ? totalRevenue / series.length : 0;
+  const activeDays = activeSeries.length;
   const averageTicket = totalOrders > 0 ? totalRevenue / totalOrders : 0;
 
-  const firstDate = dateFromKey(series[0]?.date ?? "");
-  const lastDate = dateFromKey(series[series.length - 1]?.date ?? "");
+  const firstDate = dateFromKey(period.start);
+  const lastDate = dateFromKey(period.end);
   const periodRange =
     firstDate && lastDate
       ? `${formatDate(firstDate)} – ${formatDate(lastDate)}`
-      : `${series.length} hari`;
+      : period.label;
 
-  const bestDay = series.reduce<SalesReportPoint | null>((best, point) => {
+  const bestDay = activeSeries.reduce<SalesReportPoint | null>((best, point) => {
     if (!best || point.revenue > best.revenue) return point;
     return best;
   }, null);
@@ -161,17 +161,17 @@ export function createSalesReportPdf(
   doc.setFont("helvetica", "bold");
   doc.setFontSize(6.6);
   doc.setTextColor(169, 203, 184);
-  doc.text("LAPORAN PENJUALAN", right, 14.5, { align: "right", charSpace: 1.4 });
+  doc.text("LAPORAN PENJUALAN", right, 14.5, { align: "right" });
 
   doc.setFont("times", "bold");
   doc.setFontSize(17);
   doc.setTextColor(...IVORY);
-  doc.text(`${days} HARI TERAKHIR`, right, 23, { align: "right" });
+  doc.text("REKAP 30 HARI", right, 23, { align: "right" });
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(7.2);
   doc.setTextColor(199, 220, 208);
-  doc.text(periodRange, right, 29, { align: "right" });
+  doc.text(`${period.label.toUpperCase()}  •  ${periodRange}`, right, 29, { align: "right" });
 
   doc.setFontSize(6.2);
   doc.text(`Dibuat ${formatDateTime(generatedAt)}`, right, 34.5, { align: "right" });
@@ -188,7 +188,7 @@ export function createSalesReportPdf(
   const cards: Array<{ label: string; value: string; highlight?: boolean }> = [
     { label: "TOTAL OMZET", value: formatRupiah(totalRevenue), highlight: true },
     { label: "JUMLAH TRANSAKSI", value: formatNumber(totalOrders, 0) },
-    { label: "RATA-RATA / HARI", value: formatRupiah(averageDaily) },
+    { label: "HARI ADA PENJUALAN", value: formatNumber(activeDays, 0) },
     { label: "RATA-RATA / TRANSAKSI", value: formatRupiah(averageTicket) },
   ];
   const gap = 3;
@@ -232,11 +232,11 @@ export function createSalesReportPdf(
   doc.text("RINCIAN OMZET HARIAN", margin, tableTop - 2.5, { charSpace: 1.3 });
   doc.setFont("helvetica", "normal");
   doc.setFontSize(6);
-  doc.text("Di luar pesanan yang dibatalkan", right, tableTop - 2.5, {
+  doc.text("Hanya tanggal dengan penjualan", right, tableTop - 2.5, {
     align: "right",
   });
 
-  const body = series.map((point) => {
+  const body = activeSeries.map((point) => {
     const contribution = totalRevenue > 0 ? (point.revenue / totalRevenue) * 100 : 0;
     return [
       tableDate(point.date),
@@ -296,8 +296,8 @@ export function createSalesReportPdf(
       ? `Hari terbaik: ${formatDate(bestDate)} • ${formatRupiah(bestDay.revenue)} dari ${formatNumber(
           bestDay.orders,
           0,
-        )} transaksi • ${activeDays} dari ${series.length} hari memiliki penjualan.`
-      : "Belum ada transaksi pada periode ini.";
+        )} transaksi • hanya ${activeDays} tanggal dengan penjualan yang ditampilkan.`
+      : "Belum ada transaksi pada bulan ini.";
 
   const insightH = 13;
   if (y + insightH < pageHeight - 18) {
@@ -344,9 +344,11 @@ export type SalesReportDocument = {
   fileName: string;
 };
 
-function reportFileName({ days, series }: SalesReportOptions): string {
-  const endKey = series[series.length - 1]?.date ?? "";
-  return `Laporan-Penjualan-Rucola-${days}-Hari-${fileDate(endKey)}.pdf`;
+function reportFileName({ period }: SalesReportOptions): string {
+  const slug = period.label
+    .replace(/[^a-zA-Z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return `Laporan-Penjualan-Rucola-Rekap-30-Hari-${slug || "Bulan-Ini"}.pdf`;
 }
 
 export async function createSalesReportDocument(
