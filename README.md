@@ -8,7 +8,7 @@ Aplikasi web fullstack untuk mengelola katalog harga, order pelanggan, nota PDF,
 - **Tailwind CSS + Lucide React** — tema *Luxury Dark Mode* berbasis warna logo: obsidian/charcoal, **Deep Forest Green**, dan silver/ivory, mobile-first
 - **Tipografi** — `Playfair Display` untuk judul/brand/KPI dan `Plus Jakarta Sans` untuk teks, tabel, serta angka (tabular-nums)
 - **Logo** — `public/logo-rucola.png` (utama), `public/logo-mark.png` (sidebar/login), `app/icon.png` (favicon)
-- **SQLite + Prisma ORM** — langsung jalan tanpa server database eksternal
+- **PostgreSQL (Neon) + Prisma ORM** — database hosted yang siap untuk Vercel/serverless
 - **JWT HttpOnly Cookie + RBAC** — 3 peran (Admin, Staff, Pelanggan), validasi di middleware, halaman, dan API route
 - **jsPDF + jspdf-autotable** — nota/invoice PDF
 - **Recharts** — dashboard keuangan otomatis
@@ -19,16 +19,18 @@ Aplikasi web fullstack untuk mengelola katalog harga, order pelanggan, nota PDF,
 # 1. Install dependency
 npm install
 
-# 2. Buat database SQLite + tabel
-npm run db:push
+# 2. Salin .env.example menjadi .env, lalu isi URL Neon/Postgres:
+#    DATABASE_URL          = URL pooled (runtime)
+#    DATABASE_URL_UNPOOLED = URL langsung (migrasi)
+#    JWT_SECRET            = string acak yang kuat
 
-# 3. Isi akun default + 122 produk katalog
+# 3. Terapkan migrasi database
+npm run db:migrate
+
+# 4. Isi akun default + 122 produk katalog
 npm run db:seed
 
-# (opsional) tambah 18 transaksi demo untuk melihat dashboard
-npm run db:seed:demo
-
-# 4. Jalankan
+# 5. Jalankan
 npm run dev
 ```
 
@@ -42,7 +44,7 @@ Buka **http://localhost:3000**.
 npm run db:reset
 ```
 
-Perintah ini menghapus database, membuat ulang tabel, lalu menjalankan seed produk & akun default.
+Perintah ini menghapus tabel di database yang sedang aktif, membuat ulang tabel, lalu menjalankan seed produk & akun default. **Hati-hati:** pada Neon, perintah ini akan menghapus data database remote yang ditunjuk `.env`.
 
 ## Akun Default
 
@@ -186,13 +188,27 @@ public/katalog/                             # 122 foto barang (700×700 JPG)
 middleware.ts                               # RBAC & session guard
 ```
 
+## Deploy Vercel
+
+1. Buat database **Neon Postgres** (atau Postgres hosted lain).
+2. Di Vercel Project Settings → Environment Variables, tambahkan:
+   - `DATABASE_URL` — connection string **pooled** Neon.
+   - `DATABASE_URL_UNPOOLED` — connection string **langsung/non-pooling** Neon, dipakai `prisma migrate deploy`.
+   - `JWT_SECRET` — string acak kuat.
+3. Deploy. Script `vercel-build` otomatis menjalankan `prisma generate`, `prisma migrate deploy`, lalu `next build`.
+4. Seed akun/produk satu kali ke database Neon dari mesin lokal:
+   ```bash
+   npm run db:seed
+   ```
+   Pastikan `.env`/environment lokal menunjuk ke database Neon yang sama.
+
 ## Catatan Produksi
 
-- Ganti `JWT_SECRET` di `.env` dengan string acak kuat sebelum deploy.
+- Ganti `JWT_SECRET` dengan string acak kuat sebelum deploy; jangan commit `.env`.
 - Gunakan HTTPS agar cookie `secure` bekerja (cookie otomatis `secure` saat `NODE_ENV=production`).
-- SQLite cocok untuk single-instance (VPS/PC operasional). Untuk multi-instance, migrasikan datasource Prisma ke PostgreSQL/MySQL.
-- Backup berkala file `prisma/dev.db`.
-- Perintah produksi: `npm run build` lalu `npm run start`.
+- Database sudah hosted di Neon sehingga aman untuk serverless/Vercel; tidak ada lagi file SQLite yang perlu di-backup.
+- Untuk pengembangan lokal yang terisolasi, gunakan Neon branch/database terpisah agar data produksi tidak tercampur.
+- Perintah produksi mandiri: `npm run build` lalu `npm run start`.
 
 ### Jumlah produk
 Seed berisi seluruh daftar katalog yang diberikan. Daftar tersebut berisi **121 item unik**, sehingga ditambahkan 1 item pelengkap (`Sawi hijau / caisim`, harga 0) agar genap **122 produk** sesuai spesifikasi. Item ini dapat dinonaktifkan/dihapus dari UI katalog jika tidak diperlukan.
