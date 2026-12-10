@@ -1,14 +1,28 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireApiAdmin, apiError } from "@/lib/api";
-import { CANCEL_STATUS_LABEL } from "@/lib/constants";
-import { formatDate } from "@/lib/utils";
+import {
+  CANCEL_STATUS_LABEL,
+  PAYMENT_METHOD_LABEL,
+  PAYMENT_STATUS_LABEL,
+} from "@/lib/constants";
+import { toDateInputValue } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
+
+/** Excel locale Indonesia memakai titik koma sebagai pemisah kolom. */
+const DELIMITER = ";";
 
 function csvCell(value: string | number | null | undefined): string {
   if (value === null || value === undefined) return '""';
   return `"${String(value).replace(/"/g, '""')}"`;
+}
+
+function csvDate(value: string | Date | null | undefined): string {
+  if (!value) return "";
+  const date = typeof value === "string" ? new Date(value) : value;
+  if (Number.isNaN(date.getTime())) return "";
+  return toDateInputValue(date);
 }
 
 export async function GET(request: Request) {
@@ -55,7 +69,7 @@ export async function GET(request: Request) {
     "Dibuat Oleh",
   ];
 
-  const lines: string[] = [header.map(csvCell).join(",")];
+  const lines: string[] = ["sep=;", header.map(csvCell).join(DELIMITER)];
   let grandTotal = 0;
   let cancelledCount = 0;
 
@@ -74,12 +88,12 @@ export async function GET(request: Request) {
       [
         index + 1,
         order.invoiceNumber,
-        formatDate(order.createdAt),
-        formatDate(order.deliveryDate),
+        csvDate(order.createdAt),
+        csvDate(order.deliveryDate),
         order.customerName,
         order.customerAddress ?? "",
-        order.paymentMethod,
-        order.paymentStatus,
+        PAYMENT_METHOD_LABEL[order.paymentMethod] ?? order.paymentMethod,
+        PAYMENT_STATUS_LABEL[order.paymentStatus] ?? order.paymentStatus,
         CANCEL_STATUS_LABEL[order.cancelStatus] ?? "Aktif",
         order.cancelStatus === "APPROVED" || order.cancelStatus === "PENDING"
           ? order.cancelReason ?? ""
@@ -91,22 +105,48 @@ export async function GET(request: Request) {
         order.createdBy,
       ]
         .map(csvCell)
-        .join(",")
+        .join(DELIMITER)
     );
   });
 
   lines.push("");
   lines.push(
-    [csvCell(""), csvCell(""), csvCell(""), csvCell(""), csvCell(""), csvCell(""), csvCell(""), csvCell(""), csvCell(""), csvCell(""), csvCell("TOTAL"), csvCell(""), csvCell(""), csvCell(grandTotal), csvCell("")].join(",")
+    [
+      csvCell(""),
+      csvCell(""),
+      csvCell(""),
+      csvCell(""),
+      csvCell(""),
+      csvCell(""),
+      csvCell(""),
+      csvCell(""),
+      csvCell(""),
+      csvCell(""),
+      csvCell("TOTAL"),
+      csvCell(""),
+      csvCell(""),
+      csvCell(grandTotal),
+      csvCell(""),
+    ].join(DELIMITER)
   );
   lines.push(
-    [csvCell(""), csvCell("Jumlah transaksi"), csvCell(orders.length)].join(",")
+    [
+      csvCell(""),
+      csvCell("Jumlah transaksi"),
+      csvCell(orders.length),
+      ...Array.from({ length: 12 }, () => csvCell("")),
+    ].join(DELIMITER)
   );
   lines.push(
-    [csvCell(""), csvCell("Transaksi dibatalkan"), csvCell(cancelledCount)].join(",")
+    [
+      csvCell(""),
+      csvCell("Transaksi dibatalkan"),
+      csvCell(cancelledCount),
+      ...Array.from({ length: 12 }, () => csvCell("")),
+    ].join(DELIMITER)
   );
 
-  const csv = `\uFEFF${lines.join("\r\n")}`;
+  const csv = lines.join("\r\n");
   const filename = `Laporan-Rucola-${fromParam ?? from.toISOString().slice(0, 10)}_${toParam ?? to.toISOString().slice(0, 10)}.csv`;
 
   return new NextResponse(csv, {

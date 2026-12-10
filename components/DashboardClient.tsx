@@ -581,7 +581,7 @@ export default function DashboardClient() {
             Export Laporan CSV
           </button>
           <p className="mt-2 text-center text-[9px] leading-relaxed text-lavender/60">
-            File CSV dapat dibuka langsung di Microsoft Excel atau Google Sheets.
+            CSV memakai pemisah titik koma dan format tanggal Excel agar langsung rapi saat dibuka.
           </p>
 
           <div className="mt-4 rounded-xl border border-gold/25 bg-[#1C2224]/70 p-3">
