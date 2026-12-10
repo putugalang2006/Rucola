@@ -121,7 +121,7 @@ export default function DashboardClient() {
     }
   }
 
-  function handleExport() {
+  function handleExport(format: "xlsx" | "csv") {
     if (exportFrom && exportTo && exportFrom > exportTo) {
       toast("Tanggal awal tidak boleh melebihi tanggal akhir.", "error");
       return;
@@ -129,8 +129,14 @@ export default function DashboardClient() {
     const params = new URLSearchParams();
     if (exportFrom) params.set("from", exportFrom);
     if (exportTo) params.set("to", exportTo);
+    params.set("format", format);
     window.location.href = `/api/export?${params.toString()}`;
-    toast("File CSV laporan sedang diunduh.", "info");
+    toast(
+      format === "xlsx"
+        ? "File Excel laporan sedang diunduh."
+        : "File CSV laporan sedang diunduh.",
+      "info",
+    );
   }
 
   if (loading) {
@@ -576,12 +582,26 @@ export default function DashboardClient() {
             </button>
           </div>
 
-          <button type="button" onClick={handleExport} className="btn-primary mt-3 w-full">
-            <Download className="h-4 w-4" />
-            Export Laporan CSV
-          </button>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => handleExport("xlsx")}
+              className="btn-primary px-3 text-xs"
+            >
+              <FileSpreadsheet className="h-4 w-4" />
+              Unduh Excel
+            </button>
+            <button
+              type="button"
+              onClick={() => handleExport("csv")}
+              className="btn-secondary px-3 text-xs"
+            >
+              <Download className="h-4 w-4" />
+              Unduh CSV
+            </button>
+          </div>
           <p className="mt-2 text-center text-[9px] leading-relaxed text-lavender/60">
-            CSV memakai pemisah titik koma dan format tanggal Excel agar langsung rapi saat dibuka.
+            Excel sudah diformat rapi (lebar kolom, tanggal, dan total). CSV memakai pemisah titik koma.
           </p>
 
           <div className="mt-4 rounded-xl border border-gold/25 bg-[#1C2224]/70 p-3">

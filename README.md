@@ -141,7 +141,7 @@ Tarif reguler dipakai untuk perhitungan otomatis; tarif partai/dus ditampilkan s
 - Grafik tren 7 & 30 hari (Recharts).
 - Top 10 produk terlaris berdasarkan pendapatan & kuantitas.
 - Log perubahan harga terbaru.
-- Export laporan CSV/Excel berdasarkan rentang tanggal. CSV memakai pemisah titik koma, tanggal ISO, dan baris ringkasan yang konsisten agar rapi saat dibuka di Excel.
+- Export laporan berdasarkan rentang tanggal: **Excel (.xlsx)** dengan lebar kolom, format tanggal, angka, filter, dan total yang sudah ditata; serta **CSV** dengan pemisah titik koma untuk kebutuhan data mentah.
 - **Laporan penjualan PDF A4** berupa rekap 30 hari/bulan berjalan lewat tombol kecil **PDF** di kartu Tren Penjualan. Data dihitung dari tanggal 1 bulan berjalan dan hanya menampilkan tanggal yang memiliki penjualan: total omzet, jumlah transaksi, jumlah hari aktif, rata-rata transaksi, serta kontribusi tiap tanggal (di luar pesanan dibatalkan). Laporan selalu dibuka dalam pratinjau terlebih dahulu sebelum diunduh.
 
 ## Animasi & Motion
