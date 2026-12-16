@@ -15,6 +15,14 @@ function normalizeDatasourceUrl(raw: string | undefined): string | undefined {
     if (url.hostname.includes("-pooler") && !url.searchParams.has("pgbouncer")) {
       url.searchParams.set("pgbouncer", "true");
     }
+    // Satu koneksi per instance aman untuk serverless/Neon; antrean query
+    // diberi waktu lebih longgar saat database bangun dari idle.
+    if (!url.searchParams.has("connection_limit")) {
+      url.searchParams.set("connection_limit", "1");
+    }
+    if (!url.searchParams.has("pool_timeout")) {
+      url.searchParams.set("pool_timeout", "30");
+    }
     if (!url.searchParams.has("connect_timeout")) {
       url.searchParams.set("connect_timeout", "15");
     }
