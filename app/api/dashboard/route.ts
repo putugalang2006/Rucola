@@ -14,6 +14,7 @@ export async function GET() {
   const tomorrowStart = new Date(todayStart.getTime() + 86400000);
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const nextMonthStart = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  const yearStart = new Date(now.getFullYear(), now.getMonth() - 11, 1);
   const thirtyDaysAgo = new Date(todayStart.getTime() - 29 * 86400000);
   // Pesanan yang dibatalkan tidak dihitung sebagai omzet/piutang.
   const notCancelled = { not: "APPROVED" } as const;
@@ -22,6 +23,7 @@ export async function GET() {
     todayAgg,
     monthAgg,
     monthOrders,
+    yearOrders,
     totalTransactions,
     outstandingAgg,
     recentOrders,
@@ -41,6 +43,14 @@ export async function GET() {
     prisma.order.findMany({
       where: {
         createdAt: { gte: monthStart, lt: nextMonthStart },
+        cancelStatus: notCancelled,
+      },
+      select: { createdAt: true, totalAmount: true },
+      orderBy: { createdAt: "asc" },
+    }),
+    prisma.order.findMany({
+      where: {
+        createdAt: { gte: yearStart, lt: nextMonthStart },
         cancelStatus: notCancelled,
       },
       select: { createdAt: true, totalAmount: true },
@@ -136,6 +146,36 @@ export async function GET() {
     }).format(monthStart),
   };
 
+  // Tren 1 tahun: 12 bulan terakhir (termasuk bulan berjalan), dikelompokkan per bulan.
+  const monthKey = (date: Date) =>
+    `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, "0")}`;
+  const yearBuckets = new Map<string, { revenue: number; orders: number }>();
+  for (let i = 11; i >= 0; i -= 1) {
+    const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    yearBuckets.set(monthKey(date), { revenue: 0, orders: 0 });
+  }
+  for (const order of yearOrders) {
+    const bucket = yearBuckets.get(monthKey(order.createdAt));
+    if (bucket) {
+      bucket.revenue += order.totalAmount;
+      bucket.orders += 1;
+    }
+  }
+  const seriesYear = Array.from(yearBuckets.entries()).map(([key, value]) => {
+    const year = Number(key.slice(0, 4));
+    const month = Number(key.slice(4, 6)) - 1;
+    const date = new Date(year, month, 1);
+    return {
+      date: key,
+      label: new Intl.DateTimeFormat("id-ID", {
+        month: "short",
+        year: "2-digit",
+      }).format(date),
+      revenue: value.revenue,
+      orders: value.orders,
+    };
+  });
+
   return NextResponse.json({
     kpi: {
       todayRevenue: todayAgg._sum.totalAmount ?? 0,
@@ -148,6 +188,7 @@ export async function GET() {
     },
     series7,
     series30,
+    seriesYear,
     monthSeries,
     monthPeriod,
     topProducts: topProductsRaw.map((item) => ({

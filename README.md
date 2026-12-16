@@ -140,10 +140,10 @@ Tarif reguler dipakai untuk perhitungan otomatis; tarif partai/dus ditampilkan s
 
 ### Dashboard (`/dashboard`, Admin)
 - KPI: Omzet Hari Ini, Omzet Bulan Ini, Total Transaksi, Total Piutang. Pesanan berstatus **Dibatalkan** dikecualikan dari omzet, piutang, tren grafik, dan produk terlaris; **Total Transaksi** tetap menghitung seluruh riwayat.
-- Grafik tren 7 & 30 hari (Recharts).
+- Grafik tren dengan dropdown periode **1 Minggu / 1 Bulan / 1 Tahun** (Recharts). Tren 1 tahun dikelompokkan per bulan.
 - Top 10 produk terlaris berdasarkan pendapatan & kuantitas.
 - Log perubahan harga terbaru.
-- Export laporan berdasarkan rentang tanggal: **Excel (.xlsx)** dengan lebar kolom, format tanggal, angka, filter, dan total yang sudah ditata; serta **CSV** dengan pemisah titik koma untuk kebutuhan data mentah.
+- Export laporan: satu tombol **Cetak PDF** di kartu Export Laporan sesuai rentang tanggal. Isinya laporan rinci bergaya nota/invoice: nomor invoice, nama pelanggan, tanggal transaksi, rincian barang, ongkir, total per transaksi, **total omzet periode**, dan tanda tangan **Dicetak oleh** (nama pengguna yang mencetak). Laporan dibuka dalam pratinjau sebelum diunduh.
 - **Laporan penjualan PDF A4** berupa rekap 30 hari/bulan berjalan lewat tombol kecil **PDF** di kartu Tren Penjualan. Data dihitung dari tanggal 1 bulan berjalan dan hanya menampilkan tanggal yang memiliki penjualan: total omzet, jumlah transaksi, jumlah hari aktif, rata-rata transaksi, serta kontribusi tiap tanggal (di luar pesanan dibatalkan). Laporan selalu dibuka dalam pratinjau terlebih dahulu sebelum diunduh.
 
 ## Animasi & Motion

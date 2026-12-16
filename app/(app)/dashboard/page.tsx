@@ -6,6 +6,6 @@ export const metadata = {
 };
 
 export default async function DashboardPage() {
-  await requireAdmin();
-  return <DashboardClient />;
+  const user = await requireAdmin();
+  return <DashboardClient printedBy={user.name} />;
 }

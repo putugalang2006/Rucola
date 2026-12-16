@@ -6,9 +6,10 @@ import {
   AlertCircle,
   ArrowRight,
   CalendarDays,
-  Download,
+  ChevronDown,
   FileDown,
   FileSpreadsheet,
+  FileText,
   Loader2,
   ReceiptText,
   ShoppingCart,
@@ -25,12 +26,14 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { createSalesDetailReportDocument } from "@/lib/sales-report-detail-pdf";
 import { createSalesReportDocument } from "@/lib/sales-report-pdf";
 import { cn, formatDateTime, formatNumber, formatRupiah, toDateInputValue } from "@/lib/utils";
 import { useDocumentPreview } from "./DocumentPreview";
 import { useToast } from "./Toast";
 
 type SeriesPoint = { date: string; label: string; revenue: number; orders: number };
+type TrendRange = 7 | 30 | 365;
 type TopProduct = { productName: string; revenue: number; quantity: number };
 type PriceLog = {
   id: string;
@@ -54,20 +57,26 @@ type DashboardData = {
   };
   series7: SeriesPoint[];
   series30: SeriesPoint[];
+  seriesYear: SeriesPoint[];
   monthSeries: SeriesPoint[];
   monthPeriod: { start: string; end: string; label: string };
   topProducts: TopProduct[];
   priceLogs: PriceLog[];
 };
 
-export default function DashboardClient() {
+export default function DashboardClient({
+  printedBy = "Admin",
+}: {
+  printedBy?: string;
+}) {
   const { toast } = useToast();
   const { previewPdf } = useDocumentPreview();
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [range, setRange] = useState<7 | 30>(7);
+  const [range, setRange] = useState<TrendRange>(7);
   const [reporting, setReporting] = useState(false);
+  const [printingSales, setPrintingSales] = useState(false);
 
   const now = useMemo(() => new Date(), []);
   const [exportFrom, setExportFrom] = useState(
@@ -94,7 +103,15 @@ export default function DashboardClient() {
     loadDashboard();
   }, [loadDashboard]);
 
-  const series = data ? (range === 7 ? data.series7 : data.series30) : [];
+  const series = data
+    ? range === 7
+      ? data.series7
+      : range === 30
+        ? data.series30
+        : data.seriesYear
+    : [];
+  const rangeLabel = range === 7 ? "1 minggu" : range === 30 ? "1 bulan" : "1 tahun";
+  const rangeGranularity = range === 365 ? "bulanan" : "harian";
   const maxRevenue = Math.max(...series.map((point) => point.revenue), 1);
   const topRevenue = Math.max(...(data?.topProducts.map((item) => item.revenue) ?? [0]), 1);
 
@@ -121,22 +138,49 @@ export default function DashboardClient() {
     }
   }
 
-  function handleExport(format: "xlsx" | "csv") {
-    if (exportFrom && exportTo && exportFrom > exportTo) {
+  async function handlePrintSalesReport() {
+    if (printingSales) return;
+    if (!exportFrom || !exportTo) {
+      toast("Pilih tanggal awal dan tanggal akhir laporan.", "error");
+      return;
+    }
+    if (exportFrom > exportTo) {
       toast("Tanggal awal tidak boleh melebihi tanggal akhir.", "error");
       return;
     }
-    const params = new URLSearchParams();
-    if (exportFrom) params.set("from", exportFrom);
-    if (exportTo) params.set("to", exportTo);
-    params.set("format", format);
-    window.location.href = `/api/export?${params.toString()}`;
-    toast(
-      format === "xlsx"
-        ? "File Excel laporan sedang diunduh."
-        : "File CSV laporan sedang diunduh.",
-      "info",
-    );
+
+    setPrintingSales(true);
+    try {
+      const params = new URLSearchParams({ from: exportFrom, to: exportTo });
+      const response = await fetch(`/api/orders?${params.toString()}`, {
+        cache: "no-store",
+      });
+      const payload = await response.json();
+      if (!response.ok) {
+        throw new Error(payload.error || "Gagal memuat data penjualan.");
+      }
+
+      const document = await createSalesDetailReportDocument({
+        orders: payload.orders ?? [],
+        periodStart: exportFrom,
+        periodEnd: exportTo,
+        printedBy,
+      });
+      previewPdf({
+        title: "Laporan Penjualan",
+        fileName: document.fileName,
+        blob: document.blob,
+      });
+      toast("Pratinjau laporan penjualan siap. Periksa lalu unduh PDF.", "info");
+    } catch (error) {
+      console.error("Gagal membuat laporan penjualan PDF:", error);
+      toast(
+        error instanceof Error ? error.message : "Gagal membuat laporan PDF. Silakan coba lagi.",
+        "error",
+      );
+    } finally {
+      setPrintingSales(false);
+    }
   }
 
   if (loading) {
@@ -275,26 +319,26 @@ export default function DashboardClient() {
             <div>
               <h2 className="text-sm font-bold tracking-tight text-ivory">Tren Penjualan</h2>
               <p className="mt-0.5 text-[11px] text-lavender">
-                Total omzet per hari &middot; {range} hari terakhir
+                Total omzet {rangeGranularity} &middot; {rangeLabel} terakhir
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
-              <div className="flex gap-1 rounded-lg border border-gold/20 bg-[#0E1213] p-0.5">
-                {([7, 30] as const).map((option) => (
-                  <button
-                    key={option}
-                    type="button"
-                    onClick={() => setRange(option)}
-                    className={cn(
-                      "rounded-md px-3 py-1.5 text-[10px] font-bold transition",
-                      range === option
-                        ? "bg-gradient-to-r from-[#14402F] to-[#1E5B45] text-gold ring-1 ring-gold/40"
-                        : "text-lavender hover:text-champagne"
-                    )}
-                  >
-                    {option} HARI
-                  </button>
-                ))}
+              <div className="relative">
+                <select
+                  id="trend-range"
+                  aria-label="Periode tren penjualan"
+                  value={range}
+                  onChange={(event) => {
+                    const value = Number(event.target.value);
+                    if (value === 7 || value === 30 || value === 365) setRange(value);
+                  }}
+                  className="input h-[34px] w-[112px] appearance-none py-1.5 pl-3 pr-8 text-[10px] font-bold text-champagne"
+                >
+                  <option value={7}>1 Minggu</option>
+                  <option value={30}>1 Bulan</option>
+                  <option value={365}>1 Tahun</option>
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-lavender/60" />
               </div>
               <button
                 type="button"
@@ -340,7 +384,7 @@ export default function DashboardClient() {
                     tick={{ fontSize: 9, fill: "#9FA8A2" }}
                     axisLine={false}
                     tickLine={false}
-                    interval={range === 30 ? 4 : 0}
+                    interval={range === 365 ? 1 : range === 30 ? 4 : 0}
                     dy={4}
                   />
                   <YAxis
@@ -505,11 +549,11 @@ export default function DashboardClient() {
         <section className="card anim-rise h-fit p-4 sm:p-5" style={{ animationDelay: "360ms" }}>
           <div className="flex items-center gap-2">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1C2224] text-gold ring-1 ring-gold/25">
-              <FileSpreadsheet className="h-4 w-4" />
+              <FileText className="h-4 w-4" />
             </span>
             <div>
               <h2 className="text-sm font-bold tracking-tight text-ivory">Export Laporan</h2>
-              <p className="text-[10px] text-lavender">CSV / Excel sesuai rentang tanggal</p>
+              <p className="text-[10px] text-lavender">Cetak laporan penjualan rinci (PDF)</p>
             </div>
           </div>
 
@@ -542,66 +586,26 @@ export default function DashboardClient() {
             </div>
           </div>
 
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                const end = new Date();
-                const start = new Date();
-                start.setDate(start.getDate() - 6);
-                setExportFrom(toDateInputValue(start));
-                setExportTo(toDateInputValue(end));
-              }}
-              className="btn-ghost"
-            >
-              7 hari
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const end = new Date();
-                setExportFrom(toDateInputValue(new Date(end.getFullYear(), end.getMonth(), 1)));
-                setExportTo(toDateInputValue(end));
-              }}
-              className="btn-ghost"
-            >
-              Bulan ini
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const end = new Date();
-                const start = new Date();
-                start.setDate(start.getDate() - 29);
-                setExportFrom(toDateInputValue(start));
-                setExportTo(toDateInputValue(end));
-              }}
-              className="btn-ghost"
-            >
-              30 hari
-            </button>
-          </div>
+          <p className="mt-2 text-[9px] leading-relaxed text-lavender/50">
+            Atur rentang tanggal sesuai kebutuhan, misalnya 7 hari atau 30 hari.
+          </p>
 
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => handleExport("xlsx")}
-              className="btn-primary px-3 text-xs"
-            >
-              <FileSpreadsheet className="h-4 w-4" />
-              Unduh Excel
-            </button>
-            <button
-              type="button"
-              onClick={() => handleExport("csv")}
-              className="btn-secondary px-3 text-xs"
-            >
-              <Download className="h-4 w-4" />
-              Unduh CSV
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => void handlePrintSalesReport()}
+            disabled={printingSales}
+            className="btn-primary mt-3 w-full"
+          >
+            {printingSales ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <FileText className="h-4 w-4" />
+            )}
+            {printingSales ? "Menyiapkan laporan..." : "Cetak PDF"}
+          </button>
           <p className="mt-2 text-center text-[9px] leading-relaxed text-lavender/60">
-            Excel sudah diformat rapi (lebar kolom, tanggal, dan total). CSV memakai pemisah titik koma.
+            Laporan berisi nomor invoice, pelanggan, tanggal, rincian barang, ongkir, total,
+            total omzet, dan tanda tangan pencetak.
           </p>
 
           <div className="mt-4 rounded-xl border border-gold/25 bg-[#1C2224]/70 p-3">
