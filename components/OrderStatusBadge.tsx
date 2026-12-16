@@ -53,7 +53,7 @@ export default function OrderStatusBadge({
       className={cn(
         "badge shrink-0",
         paid
-          ? "border border-gold/30 bg-[#17332A] text-champagne"
+          ? "border border-gold/30 bg-success-surface text-champagne"
           : "border border-amber-400/40 bg-amber-100 text-amber-400",
         className
       )}

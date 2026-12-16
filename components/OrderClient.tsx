@@ -33,6 +33,7 @@ import { cn, formatQty, formatRupiah, toDateInputValue } from "@/lib/utils";
 import { useCart } from "./CartProvider";
 import { useDocumentPreview } from "./DocumentPreview";
 import ProductThumb from "./ProductThumb";
+import ThemeToggle from "./ThemeToggle";
 import { useToast } from "./Toast";
 import type { Product } from "./KatalogClient";
 
@@ -308,24 +309,27 @@ export default function OrderClient({ mode = "staff", profile }: OrderClientProp
               : "Pilih barang, isi detail pelanggan, lalu simpan dan pratinjau nota PDF."}
           </p>
         </div>
-        <Link
-          href={isCustomer ? "/pesanan" : "/transaksi"}
-          className="btn-secondary self-start sm:self-auto"
-        >
-          <ReceiptText className="h-4 w-4" />
-          {isCustomer ? "Pesanan Saya" : "Riwayat Transaksi"}
-        </Link>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <ThemeToggle className="hidden lg:inline-flex" />
+          <Link
+            href={isCustomer ? "/pesanan" : "/transaksi"}
+            className="btn-secondary"
+          >
+            <ReceiptText className="h-4 w-4" />
+            {isCustomer ? "Pesanan Saya" : "Riwayat Transaksi"}
+          </Link>
+        </div>
       </div>
 
       {/* Tab mobile */}
-      <div className="anim-rise grid grid-cols-2 gap-1 rounded-xl border border-gold/20 bg-[#14181A] p-1 xl:hidden" style={{ animationDelay: "60ms" }}>
+      <div className="anim-rise grid grid-cols-2 gap-1 rounded-xl border border-gold/20 bg-midnight p-1 xl:hidden" style={{ animationDelay: "60ms" }}>
         <button
           type="button"
           onClick={() => setMobileTab("produk")}
           className={cn(
             "flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition",
             mobileTab === "produk"
-              ? "bg-gradient-to-r from-[#4E9B78] to-[#1E5B45] text-white shadow-gold-sm"
+              ? "bg-gradient-to-r from-gold to-forest-700 text-white shadow-gold-sm"
               : "text-lavender hover:bg-aubergine"
           )}
         >
@@ -338,7 +342,7 @@ export default function OrderClient({ mode = "staff", profile }: OrderClientProp
           className={cn(
             "flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition",
             mobileTab === "keranjang"
-              ? "bg-gradient-to-r from-[#4E9B78] to-[#1E5B45] text-white shadow-gold-sm"
+              ? "bg-gradient-to-r from-gold to-forest-700 text-white shadow-gold-sm"
               : "text-lavender hover:bg-aubergine"
           )}
         >
@@ -384,8 +388,8 @@ export default function OrderClient({ mode = "staff", profile }: OrderClientProp
                   className={cn(
                     "shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-semibold transition-all duration-200",
                     category === item
-                      ? "pill-active border-[#2E8B57]/70 bg-gradient-to-r from-[#4E9B78] to-[#1E5B45] text-white"
-                      : "border-gold/20 bg-[#14181A] text-lavender hover:border-[#2E8B57]/50 hover:bg-[#16241D] hover:text-champagne"
+                      ? "pill-active border-accent/70 bg-gradient-to-r from-gold to-forest-700 text-white"
+                      : "border-gold/20 bg-midnight text-lavender hover:border-accent/50 hover:bg-panel-hover hover:text-champagne"
                   )}
                 >
                   {item}
@@ -399,10 +403,10 @@ export default function OrderClient({ mode = "staff", profile }: OrderClientProp
               <div className="space-y-1 p-3">
                 {Array.from({ length: 7 }).map((_, index) => (
                   <div key={index} className="flex animate-pulse items-center gap-3 rounded-xl p-2.5">
-                    <div className="h-9 w-9 rounded-lg bg-[#1C2224]" />
+                    <div className="h-9 w-9 rounded-lg bg-aubergine" />
                     <div className="flex-1 space-y-1.5">
-                      <div className="h-3 w-1/2 rounded bg-[#1C2224]" />
-                      <div className="h-2.5 w-1/4 rounded bg-[#1C2224]" />
+                      <div className="h-3 w-1/2 rounded bg-aubergine" />
+                      <div className="h-2.5 w-1/4 rounded bg-aubergine" />
                     </div>
                   </div>
                 ))}
@@ -449,7 +453,7 @@ export default function OrderClient({ mode = "staff", profile }: OrderClientProp
                         <p className="mt-0.5 text-[10px] text-lavender">
                           {formatRupiah(product.price)} / {product.unit}
                           {inCart && (
-                            <span className="ml-1.5 inline-flex items-center rounded-full border border-gold/30 bg-[#17332A] px-1.5 py-0.5 text-[9px] font-bold text-champagne">
+                            <span className="ml-1.5 inline-flex items-center rounded-full border border-gold/30 bg-success-surface px-1.5 py-0.5 text-[9px] font-bold text-champagne">
                               {formatQty(inCart.quantity)} {product.unit} di keranjang
                             </span>
                           )}
@@ -458,7 +462,7 @@ export default function OrderClient({ mode = "staff", profile }: OrderClientProp
                       <button
                         type="button"
                         onClick={() => handleAdd(product)}
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-r from-[#4E9B78] to-[#1E5B45] text-white transition-all duration-150 hover:brightness-110 hover:shadow-[0_0_18px_-2px_rgba(46,139,87,0.75)] active:scale-95"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-r from-gold to-forest-700 text-white transition-all duration-150 hover:brightness-110 hover:shadow-[0_0_18px_-2px_rgba(46,139,87,0.75)] active:scale-95"
                         aria-label={`Tambah ${product.name}`}
                       >
                         <Plus className="h-4 w-4" />
@@ -469,7 +473,7 @@ export default function OrderClient({ mode = "staff", profile }: OrderClientProp
               </ul>
             )}
           </div>
-          <div className="border-t border-[#2E8B57]/15 bg-[#0E1712]/70 px-4 py-2 text-[10px] text-lavender">
+          <div className="border-t border-accent/15 bg-table-head/70 px-4 py-2 text-[10px] text-lavender">
             {filteredProducts.length} barang tersedia untuk diorder
           </div>
         </section>
@@ -484,13 +488,13 @@ export default function OrderClient({ mode = "staff", profile }: OrderClientProp
         >
           <form
             onSubmit={handleSubmit}
-            className="cart-panel overflow-hidden rounded-2xl border border-[#2E8B57]/25 bg-[#111B16]/90 backdrop-blur-md"
+            className="cart-panel overflow-hidden rounded-2xl border border-accent/25 bg-surface-card/90 backdrop-blur-md"
           >
-            <div className="flex items-center justify-between border-b border-[#2E8B57]/15 bg-gradient-to-r from-[#163828]/70 via-[#111B16]/40 to-transparent px-4 py-3">
+            <div className="flex items-center justify-between border-b border-accent/15 bg-gradient-to-r from-success-surface-soft/70 via-surface-card/40 to-transparent px-4 py-3">
               <div className="flex items-center gap-2">
                 <ShoppingCart className="h-4 w-4 text-gold" />
                 <h2 className="text-sm font-bold tracking-tight text-ivory">Keranjang Belanja</h2>
-                <span className="rounded-full border border-gold/25 bg-[#1C2224] px-2 py-0.5 text-[10px] font-bold text-champagne">
+                <span className="rounded-full border border-gold/25 bg-aubergine px-2 py-0.5 text-[10px] font-bold text-champagne">
                   {items.length} item
                 </span>
               </div>
@@ -510,7 +514,7 @@ export default function OrderClient({ mode = "staff", profile }: OrderClientProp
 
             {items.length === 0 ? (
               <div className="flex flex-col items-center px-6 py-10 text-center">
-                <div className="flex h-12 w-12 items-center justify-center rounded-full border border-gold/20 bg-[#1C2224] text-gold">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full border border-gold/20 bg-aubergine text-gold">
                   <ShoppingCart className="h-5 w-5" />
                 </div>
                 <p className="mt-3 text-sm font-bold tracking-tight text-ivory">Keranjang kosong</p>
@@ -579,7 +583,7 @@ export default function OrderClient({ mode = "staff", profile }: OrderClientProp
               </ul>
             )}
 
-            <div className="border-t border-[#2E8B57]/15 bg-[#0E1712]/70 p-4">
+            <div className="border-t border-accent/15 bg-table-head/70 p-4">
               <div className="space-y-1.5 text-xs">
                 <div className="flex justify-between text-lavender">
                   <span>Subtotal</span>
@@ -613,7 +617,7 @@ export default function OrderClient({ mode = "staff", profile }: OrderClientProp
                         step={1000}
                         value={discount}
                         onChange={(event) => setDiscount(event.target.value)}
-                        className="w-28 rounded-lg border border-gold/30 bg-[#0E1213] px-2 py-1 text-right text-xs font-semibold text-ivory outline-none transition focus:border-[#2E8B57]/70 focus:ring-2 focus:ring-[#2E8B57]/20"
+                        className="w-28 rounded-lg border border-gold/30 bg-inset px-2 py-1 text-right text-xs font-semibold text-ivory outline-none transition focus:border-accent/70 focus:ring-2 focus:ring-accent/20"
                       />
                     </div>
                     <div className="flex items-center justify-between text-lavender">
@@ -627,7 +631,7 @@ export default function OrderClient({ mode = "staff", profile }: OrderClientProp
                           setShippingCost(event.target.value);
                           setShippingAuto(false);
                         }}
-                        className="w-28 rounded-lg border border-gold/30 bg-[#0E1213] px-2 py-1 text-right text-xs font-semibold text-ivory outline-none transition focus:border-[#2E8B57]/70 focus:ring-2 focus:ring-[#2E8B57]/20"
+                        className="w-28 rounded-lg border border-gold/30 bg-inset px-2 py-1 text-right text-xs font-semibold text-ivory outline-none transition focus:border-accent/70 focus:ring-2 focus:ring-accent/20"
                       />
                     </div>
                     {selectedShippingRegion && !shippingAuto && (
@@ -645,7 +649,7 @@ export default function OrderClient({ mode = "staff", profile }: OrderClientProp
                 )}
               </div>
               {/* Grand total — aksen tegas & elegan */}
-              <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-[#2E8B57]/35 bg-gradient-to-r from-[#163828]/90 via-[#13241C]/70 to-[#111B16]/40 px-3.5 py-2.5 shadow-[0_10px_26px_-16px_rgba(46,139,87,0.85)]">
+              <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-accent/35 bg-gradient-to-r from-success-surface-soft/90 via-success-muted/70 to-surface-card/40 px-3.5 py-2.5 shadow-[0_10px_26px_-16px_rgba(46,139,87,0.85)]">
                 <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-champagne/80">
                   Grand Total
                 </span>
@@ -655,9 +659,9 @@ export default function OrderClient({ mode = "staff", profile }: OrderClientProp
               </div>
             </div>
 
-            <div className="space-y-3.5 border-t border-[#2E8B57]/15 p-4">
+            <div className="space-y-3.5 border-t border-accent/15 p-4">
               {isCustomer ? (
-                <div className="rounded-xl border border-[#2E8B57]/25 bg-[#0E1712]/70 p-3">
+                <div className="rounded-xl border border-accent/25 bg-table-head/70 p-3">
                   <div className="flex items-start justify-between gap-2">
                     <p className="text-[10px] font-bold uppercase tracking-wider text-lavender/60">
                       Dikirim ke
@@ -668,7 +672,7 @@ export default function OrderClient({ mode = "staff", profile }: OrderClientProp
                         setDraftAddress(shipTo.address);
                         setEditingShipTo((value) => !value);
                       }}
-                      className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-gold transition hover:bg-[#17332A] hover:text-champagne"
+                      className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-gold transition hover:bg-success-surface hover:text-champagne"
                     >
                       {editingShipTo ? (
                         <X className="h-3 w-3" />
@@ -703,7 +707,7 @@ export default function OrderClient({ mode = "staff", profile }: OrderClientProp
                           type="button"
                           onClick={() => void saveShipTo()}
                           disabled={savingShipTo || draftAddress.trim().length < 4}
-                          className="flex items-center gap-1 rounded-lg border border-[#2E8B57]/45 bg-[#14402F] px-2.5 py-1.5 text-[10px] font-semibold text-champagne transition hover:border-gold/50 disabled:cursor-not-allowed disabled:opacity-50"
+                          className="flex items-center gap-1 rounded-lg border border-accent/45 bg-forest-800 px-2.5 py-1.5 text-[10px] font-semibold text-champagne transition hover:border-gold/50 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           {savingShipTo ? (
                             <Loader2 className="h-3 w-3 animate-spin" />
@@ -729,7 +733,7 @@ export default function OrderClient({ mode = "staff", profile }: OrderClientProp
                     </>
                   )}
 
-                  <div className="mt-2.5 border-t border-[#2E8B57]/15 pt-2.5">
+                  <div className="mt-2.5 border-t border-accent/15 pt-2.5">
                     <label htmlFor="shippingRegion" className="label mb-1 text-[10px]">
                       Kabupaten/Kota Tujuan <span className="text-red-500">*</span>
                     </label>
@@ -843,7 +847,7 @@ export default function OrderClient({ mode = "staff", profile }: OrderClientProp
               </div>
 
               {isCustomer ? (
-                <div className="flex items-start gap-2 rounded-xl border border-[#2E8B57]/25 bg-[#0E1712]/70 px-3 py-2.5 text-[11px] leading-relaxed text-lavender">
+                <div className="flex items-start gap-2 rounded-xl border border-accent/25 bg-table-head/70 px-3 py-2.5 text-[11px] leading-relaxed text-lavender">
                   <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
                   <span>
                     Status pesanan dimulai dari{" "}
@@ -867,9 +871,9 @@ export default function OrderClient({ mode = "staff", profile }: OrderClientProp
                           "flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-semibold transition",
                           paymentStatus === option.value
                             ? option.value === "LUNAS"
-                              ? "border-gold/60 bg-[#17332A] text-champagne"
+                              ? "border-gold/60 bg-success-surface text-champagne"
                               : "border-amber-400/60 bg-amber-50 text-amber-400"
-                            : "border-gold/20 bg-[#14181A] text-lavender hover:border-gold/40 hover:text-champagne"
+                            : "border-gold/20 bg-midnight text-lavender hover:border-gold/40 hover:text-champagne"
                         )}
                       >
                         {option.value === "LUNAS" ? (
@@ -952,7 +956,7 @@ function ShippingRegionHint({
     : formatRupiah(region.bulkCost);
 
   return (
-    <div className="mt-1.5 space-y-0.5 rounded-lg border border-[#2E8B57]/20 bg-[#0E1712]/80 px-2.5 py-1.5 text-[10px] leading-relaxed text-lavender">
+    <div className="mt-1.5 space-y-0.5 rounded-lg border border-accent/20 bg-table-head/80 px-2.5 py-1.5 text-[10px] leading-relaxed text-lavender">
       <p className="font-semibold text-champagne">{region.zoneLabel}</p>
       <p>
         Reguler: {region.regularCost === 0 ? "Gratis" : formatRupiah(region.regularCost)}
@@ -1005,12 +1009,12 @@ function QuantityControl({
         onClick={() =>
           updateQuantity(productId, Math.max(0, Math.round((quantity - 0.25) * 100) / 100))
         }
-        className="flex h-7 w-7 items-center justify-center rounded-md border border-gold/25 bg-[#0E1213] text-lavender transition hover:bg-aubergine hover:text-gold active:scale-95"
+        className="flex h-7 w-7 items-center justify-center rounded-md border border-gold/25 bg-inset text-lavender transition hover:bg-aubergine hover:text-gold active:scale-95"
         aria-label="Kurangi kuantitas"
       >
         <Minus className="h-3 w-3" />
       </button>
-      <div className="flex h-7 w-[68px] items-center overflow-hidden rounded-md border border-gold/25 bg-[#0E1213]">
+      <div className="flex h-7 w-[68px] items-center overflow-hidden rounded-md border border-gold/25 bg-inset">
         <input
           type="text"
           inputMode="decimal"
@@ -1033,7 +1037,7 @@ function QuantityControl({
         onClick={() =>
           updateQuantity(productId, Math.round((quantity + 0.25) * 100) / 100)
         }
-        className="flex h-7 w-7 items-center justify-center rounded-md border border-gold/25 bg-[#0E1213] text-lavender transition hover:bg-aubergine hover:text-gold active:scale-95"
+        className="flex h-7 w-7 items-center justify-center rounded-md border border-gold/25 bg-inset text-lavender transition hover:bg-aubergine hover:text-gold active:scale-95"
         aria-label="Tambah kuantitas"
       >
         <Plus className="h-3 w-3" />
@@ -1055,9 +1059,9 @@ function SuccessModal({
 }) {
   return (
     <div className="anim-fade fixed inset-0 z-[75] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-      <div className="anim-pop w-full max-w-md overflow-hidden rounded-2xl border border-gold/25 bg-[#14181A] shadow-card">
-        <div className="bg-gradient-to-br from-[#14402F] to-[#1E5B45] px-6 py-6 text-center text-ivory">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#14181A]/40 text-gold ring-1 ring-gold/50">
+      <div className="anim-pop w-full max-w-md overflow-hidden rounded-2xl border border-gold/25 bg-midnight shadow-card">
+        <div className="hero-emerald bg-gradient-to-br from-forest-800 to-forest-700 px-6 py-6 text-center text-ivory">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-midnight/40 text-gold ring-1 ring-gold/50">
             <CheckCircle2 className="h-7 w-7" />
           </div>
           <h2 className="mt-3 text-lg font-bold tracking-tight">
@@ -1069,7 +1073,7 @@ function SuccessModal({
         </div>
 
         <div className="space-y-3 px-6 py-5">
-          <div className="rounded-xl border border-gold/25 bg-[#1C2224]/60 p-3.5">
+          <div className="rounded-xl border border-gold/25 bg-aubergine/60 p-3.5">
             <div className="flex items-center justify-between text-xs">
               <span className="text-lavender">Nomor Invoice</span>
               <span className="font-bold text-gold">{order.invoiceNumber}</span>
@@ -1086,7 +1090,7 @@ function SuccessModal({
                 className={cn(
                   "badge",
                   order.paymentStatus === "LUNAS"
-                    ? "border border-gold/30 bg-[#17332A] text-champagne"
+                    ? "border border-gold/30 bg-success-surface text-champagne"
                     : "border border-amber-400/40 bg-amber-100 text-amber-400"
                 )}
               >

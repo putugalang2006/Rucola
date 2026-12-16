@@ -30,6 +30,7 @@ import {
 import { PAYMENT_METHOD_LABEL } from "@/lib/constants";
 import { useDocumentPreview } from "./DocumentPreview";
 import OrderStatusBadge from "./OrderStatusBadge";
+import ThemeToggle from "./ThemeToggle";
 import { useToast } from "./Toast";
 
 type OrderItem = {
@@ -206,10 +207,13 @@ export default function PesananClient({ customerName }: { customerName: string }
             Halo {customerName}, cari pesanan lama, pantau status, dan pratinjau nota PDF Anda di sini.
           </p>
         </div>
-        <Link href="/order" className="btn-primary self-start sm:self-auto">
-          <Plus className="h-4 w-4" />
-          Buat Pesanan
-        </Link>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <ThemeToggle className="hidden lg:inline-flex" />
+          <Link href="/order" className="btn-primary">
+            <Plus className="h-4 w-4" />
+            Buat Pesanan
+          </Link>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
@@ -341,18 +345,18 @@ export default function PesananClient({ customerName }: { customerName: string }
         <div className="card space-y-1 p-3">
           {Array.from({ length: 5 }).map((_, index) => (
             <div key={index} className="flex animate-pulse items-center gap-3 rounded-xl p-3">
-              <div className="h-9 w-9 rounded-lg bg-[#1C2224]" />
+              <div className="h-9 w-9 rounded-lg bg-aubergine" />
               <div className="flex-1 space-y-1.5">
-                <div className="h-3 w-1/4 rounded bg-[#1C2224]" />
-                <div className="h-2.5 w-1/3 rounded bg-[#1C2224]" />
+                <div className="h-3 w-1/4 rounded bg-aubergine" />
+                <div className="h-2.5 w-1/3 rounded bg-aubergine" />
               </div>
-              <div className="h-3 w-20 rounded bg-[#1C2224]" />
+              <div className="h-3 w-20 rounded bg-aubergine" />
             </div>
           ))}
         </div>
       ) : orders.length === 0 ? (
         <div className="card flex flex-col items-center justify-center px-6 py-16 text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-gold/20 bg-[#1C2224] text-gold/60">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-gold/20 bg-aubergine text-gold/60">
             <FileText className="h-6 w-6" />
           </div>
           <p className="mt-4 text-sm font-semibold text-ivory">
@@ -381,7 +385,7 @@ export default function PesananClient({ customerName }: { customerName: string }
             <div className="overflow-x-auto">
               <table className="w-full text-left">
                 <thead>
-                  <tr className="border-b border-[#2E8B57]/15 bg-[#0E1712] text-[10px] font-bold uppercase tracking-wider text-gold">
+                  <tr className="border-b border-accent/15 bg-table-head text-[10px] font-bold uppercase tracking-wider text-gold">
                     <th className="px-4 py-3">Invoice / Tanggal</th>
                     <th className="px-4 py-3">Kirim</th>
                     <th className="px-4 py-3 text-right">Total</th>
@@ -408,7 +412,7 @@ export default function PesananClient({ customerName }: { customerName: string }
                 </tbody>
               </table>
             </div>
-            <div className="border-t border-[#2E8B57]/15 bg-[#0E1712]/70 px-4 py-2.5 text-[11px] text-lavender">
+            <div className="border-t border-accent/15 bg-table-head/70 px-4 py-2.5 text-[11px] text-lavender">
               Menampilkan <strong className="text-ivory">{orders.length}</strong> pesanan
               {hasFilter && " sesuai filter"}
             </div>
@@ -463,7 +467,7 @@ export default function PesananClient({ customerName }: { customerName: string }
                   </div>
 
                   {expanded && (
-                    <div className="border-t border-white/5 bg-[#16201C]/60 px-3.5 py-3">
+                    <div className="border-t border-white/5 bg-panel-muted/60 px-3.5 py-3">
                       <OrderDetail order={order} />
                     </div>
                   )}
@@ -473,7 +477,7 @@ export default function PesananClient({ customerName }: { customerName: string }
                       type="button"
                       onClick={() => void openNotaPreview(order)}
                       disabled={busyId === order.id}
-                      className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-gold/20 bg-[#14181A] px-2 py-2 text-[11px] font-semibold text-lavender transition-colors duration-150 hover:border-[#2E8B57]/45 hover:bg-emerald-950/40 hover:text-champagne disabled:opacity-60"
+                      className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-gold/20 bg-midnight px-2 py-2 text-[11px] font-semibold text-lavender transition-colors duration-150 hover:border-accent/45 hover:bg-emerald-950/40 hover:text-champagne disabled:opacity-60"
                     >
                       {busyId === order.id ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -486,7 +490,7 @@ export default function PesananClient({ customerName }: { customerName: string }
                       href={buildWhatsAppUrl(order)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#25D366]/30 bg-[#25D366]/10 px-2 py-2 text-[11px] font-semibold text-[#7FE0A3] transition-colors duration-150 hover:border-[#25D366]/60 hover:bg-[#25D366]/20 hover:text-[#B6F0C9]"
+                      className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#25D366]/30 bg-[#25D366]/10 px-2 py-2 text-[11px] font-semibold text-success-bright transition-colors duration-150 hover:border-[#25D366]/60 hover:bg-[#25D366]/20 hover:text-success-brighter"
                     >
                       <MessageCircle className="h-3.5 w-3.5" />
                       Kirim ke RUCOLA
@@ -514,7 +518,7 @@ export default function PesananClient({ customerName }: { customerName: string }
         <div className="anim-fade fixed inset-0 z-[75] flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4">
           <form
             onSubmit={submitCancelRequest}
-            className="anim-pop w-full rounded-t-2xl border border-red-400/20 bg-[#14181A] p-5 shadow-card sm:max-w-md sm:rounded-2xl"
+            className="anim-pop w-full rounded-t-2xl border border-red-400/20 bg-midnight p-5 shadow-card sm:max-w-md sm:rounded-2xl"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-500/15 text-red-400">
@@ -646,7 +650,7 @@ function OrderRows({
               type="button"
               onClick={onPrint}
               disabled={busy}
-              className="inline-flex items-center gap-1 rounded-lg border border-gold/20 bg-[#14181A] px-2 py-1.5 text-[10px] font-semibold text-lavender transition-colors duration-150 hover:border-[#2E8B57]/45 hover:bg-emerald-950/40 hover:text-champagne disabled:opacity-60"
+              className="inline-flex items-center gap-1 rounded-lg border border-gold/20 bg-midnight px-2 py-1.5 text-[10px] font-semibold text-lavender transition-colors duration-150 hover:border-accent/45 hover:bg-emerald-950/40 hover:text-champagne disabled:opacity-60"
             >
               {busy ? (
                 <Loader2 className="h-3 w-3 animate-spin" />
@@ -661,7 +665,7 @@ function OrderRows({
               rel="noopener noreferrer"
               title="Kirim pesanan ke WhatsApp RUCOLA"
               aria-label={`Kirim pesanan ${order.invoiceNumber} ke WhatsApp RUCOLA`}
-              className="inline-flex items-center rounded-lg border border-[#25D366]/30 bg-[#25D366]/10 px-2 py-1.5 text-[#7FE0A3] transition-colors duration-150 hover:border-[#25D366]/60 hover:bg-[#25D366]/20 hover:text-[#B6F0C9]"
+              className="inline-flex items-center rounded-lg border border-[#25D366]/30 bg-[#25D366]/10 px-2 py-1.5 text-success-bright transition-colors duration-150 hover:border-[#25D366]/60 hover:bg-[#25D366]/20 hover:text-success-brighter"
             >
               <MessageCircle className="h-3 w-3" />
             </a>
@@ -681,7 +685,7 @@ function OrderRows({
         </td>
       </tr>
       {expanded && (
-        <tr className="border-b border-white/5 bg-[#0E1712]/70">
+        <tr className="border-b border-white/5 bg-table-head/70">
           <td colSpan={6} className="px-4 py-3">
             <OrderDetail order={order} />
           </td>
@@ -694,10 +698,10 @@ function OrderRows({
 function OrderDetail({ order }: { order: Order }) {
   return (
     <div className="grid gap-3 lg:grid-cols-[1fr_260px]">
-      <div className="overflow-x-auto rounded-xl border border-[#2E8B57]/20 bg-[#111B16]/85">
+      <div className="overflow-x-auto rounded-xl border border-accent/20 bg-surface-card/85">
         <table className="w-full text-left text-[11px]">
           <thead>
-            <tr className="border-b border-[#2E8B57]/15 bg-[#0E1712] text-[9px] font-bold uppercase tracking-wider text-gold">
+            <tr className="border-b border-accent/15 bg-table-head text-[9px] font-bold uppercase tracking-wider text-gold">
               <th className="px-3 py-2">Barang</th>
               <th className="px-3 py-2 text-right">Qty</th>
               <th className="px-3 py-2 text-right">Harga</th>
@@ -757,7 +761,7 @@ function OrderDetail({ order }: { order: Order }) {
               )}
           </div>
         )}
-        <div className="space-y-1 rounded-xl border border-[#2E8B57]/20 bg-[#111B16]/85 px-3 py-2.5 text-[11px]">
+        <div className="space-y-1 rounded-xl border border-accent/20 bg-surface-card/85 px-3 py-2.5 text-[11px]">
           <div className="flex justify-between text-lavender">
             <span>Diskon</span>
             <span className="tabular-nums">{formatRupiah(order.discount)}</span>
@@ -772,7 +776,7 @@ function OrderDetail({ order }: { order: Order }) {
           </div>
         </div>
         {(order.shippingRegency || order.customerAddress) && (
-          <div className="space-y-1 rounded-xl border border-[#2E8B57]/20 bg-[#111B16]/85 px-3 py-2.5 text-[10px] leading-relaxed text-lavender">
+          <div className="space-y-1 rounded-xl border border-accent/20 bg-surface-card/85 px-3 py-2.5 text-[10px] leading-relaxed text-lavender">
             {order.shippingRegency && (
               <p>
                 <span className="font-semibold text-ivory">Kabupaten/Kota tujuan:</span>{" "}

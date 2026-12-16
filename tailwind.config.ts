@@ -10,6 +10,9 @@ import type { Config } from "tailwindcss";
  * dipertahankan sebagai ALIAS agar seluruh komponen tidak perlu diubah,
  * namun nilainya sudah mengikuti warna logo.
  */
+/** Warna yang nilainya mengikuti tema (dark default / light lewat CSS variables). */
+const v = (name: string) => `rgb(var(--c-${name}) / <alpha-value>)`;
+
 const forest = {
   50: "#EAF3EE",
   100: "#CFE4D8",
@@ -18,14 +21,14 @@ const forest = {
   400: "#4E9B78",
   500: "#35815F",
   600: "#2A6B4E",
-  700: "#1E5B45",
-  800: "#14402F",
+  700: v("forest-700"),
+  800: v("forest-800"),
   900: "#0F3023",
   950: "#08211A",
   DEFAULT: "#4E9B78",
 };
 
-const gold = forest; // alias: aksen hijau logo
+const gold = v("gold"); // aksen hijau utama (menyesuaikan kontras di light mode)
 const royal = forest; // alias: ungu lama -> hijau hutan
 const brand = forest; // alias: brand lama -> hijau hutan
 
@@ -37,26 +40,49 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // Netral utama
-        obsidian: "#0A0C0B",
-        midnight: "#14181A",
-        aubergine: "#1C2224",
-        graphite: "#2A2D32",
-        sand: "#3E4A44",
+        // Netral utama (theme-aware)
+        obsidian: v("obsidian"),
+        midnight: v("midnight"),
+        aubergine: v("aubergine"),
+        graphite: v("graphite"),
+        sand: v("sand"),
 
         // Aksen merek
         forest,
-        sage: "#82937E",
-        mist: "#9FA8A2",
-        silver: "#DCE6DF",
-        ivory: "#E9EDE9",
+        sage: v("sage"),
+        mist: v("mist"),
+        silver: v("silver"),
+        ivory: v("ivory"),
 
         // Alias (dialas ke warna logo)
         gold,
-        champagne: "#DCE6DF",
-        lavender: "#9FA8A2",
+        champagne: v("champagne"),
+        lavender: v("lavender"),
         royal,
         brand,
+
+        // Token semantik tambahan untuk surface/status (dark = nilai lama)
+        accent: v("accent"),
+        inset: v("inset"),
+        "surface-card": v("surface-card"),
+        "table-head": v("table-head"),
+        "panel-soft": v("panel-soft"),
+        "panel-muted": v("panel-muted"),
+        "panel-hover": v("panel-hover"),
+        "panel-deep": v("panel-deep"),
+        sidebar: v("sidebar"),
+        "sidebar-hover": v("sidebar-hover"),
+        "success-surface": v("success-surface"),
+        "success-surface-strong": v("success-surface-strong"),
+        "success-surface-soft": v("success-surface-soft"),
+        "success-muted": v("success-muted"),
+        "success-text": v("success-text"),
+        "success-text-muted": v("success-text-muted"),
+        "success-bright": v("success-bright"),
+        "success-brighter": v("success-brighter"),
+        "success-icon": v("success-icon"),
+        glow: v("glow"),
+        "on-accent": v("on-accent"),
         slate: {
           50: "#0E1213",
           100: "#1C2224",
@@ -71,49 +97,49 @@ const config: Config = {
           950: "#FFFFFF",
         },
         emerald: {
-          50: "#0F2A1F",
+          50: v("emerald-50"),
           100: "#143829",
           200: "#1C4A36",
           300: "#276B4D",
-          400: "#4E9B78",
+          400: v("emerald-400"),
           500: "#4E9B78",
           600: "#7FB99C",
           700: "#A9CFBB",
           800: "#CFE4D8",
           900: "#EAF3EE",
-          950: "#052A1D",
+          950: v("emerald-950"),
         },
         amber: {
-          50: "#2A1F0A",
-          100: "#3A2A0D",
+          50: v("amber-50"),
+          100: v("amber-100"),
           200: "#5A431A",
           300: "#8A6A24",
-          400: "#E0B84A",
-          500: "#4E9B78",
+          400: v("amber-400"),
+          500: v("amber-500"),
           600: "#E0A93B",
-          700: "#F3D08A",
+          700: v("amber-700"),
           800: "#F5DCA8",
           900: "#FBF0CC",
         },
         red: {
-          50: "#2A0F14",
-          100: "#3A151C",
-          200: "#7F2A36",
-          300: "#B03A4A",
-          400: "#E05A6A",
-          500: "#F87171",
-          600: "#EF4444",
-          700: "#FCA5A5",
+          50: v("red-50"),
+          100: v("red-100"),
+          200: v("red-200"),
+          300: v("red-300"),
+          400: v("red-400"),
+          500: v("red-500"),
+          600: v("red-600"),
+          700: v("red-700"),
           800: "#FECACA",
           900: "#FEE2E2",
         },
         sky: {
-          50: "#0C1C2A",
+          50: v("sky-50"),
           100: "#12303F",
-          400: "#38BDF8",
-          500: "#7DD3FC",
-          600: "#BAE6FD",
-          700: "#E0F2FE",
+          400: v("sky-400"),
+          500: v("sky-500"),
+          600: v("sky-600"),
+          700: v("sky-700"),
         },
       },
       fontFamily: {

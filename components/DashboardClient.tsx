@@ -28,6 +28,7 @@ import {
 import { createSalesDetailReportDocument } from "@/lib/sales-report-detail-pdf";
 import { cn, formatDateTime, formatNumber, formatRupiah, toDateInputValue } from "@/lib/utils";
 import { useDocumentPreview } from "./DocumentPreview";
+import ThemeToggle from "./ThemeToggle";
 import { useToast } from "./Toast";
 
 type SeriesPoint = { date: string; label: string; revenue: number; orders: number };
@@ -159,15 +160,15 @@ export default function DashboardClient({
     return (
       <div className="space-y-5">
         <div className="space-y-2">
-          <div className="h-3 w-24 animate-pulse rounded bg-[#182020]" />
-          <div className="h-8 w-64 animate-pulse rounded bg-[#182020]" />
+          <div className="h-3 w-24 animate-pulse rounded bg-panel-soft" />
+          <div className="h-8 w-64 animate-pulse rounded bg-panel-soft" />
         </div>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {Array.from({ length: 4 }).map((_, index) => (
             <div key={index} className="card h-28 animate-pulse p-5">
-              <div className="h-3 w-24 rounded bg-[#1C2224]" />
-              <div className="mt-4 h-7 w-32 rounded bg-[#1C2224]" />
-              <div className="mt-2 h-2.5 w-20 rounded bg-[#1C2224]" />
+              <div className="h-3 w-24 rounded bg-aubergine" />
+              <div className="mt-4 h-7 w-32 rounded bg-aubergine" />
+              <div className="mt-2 h-2.5 w-20 rounded bg-aubergine" />
             </div>
           ))}
         </div>
@@ -198,7 +199,7 @@ export default function DashboardClient({
       value: formatRupiah(data.kpi.todayRevenue),
       caption: `${data.kpi.todayTransactions} transaksi hari ini`,
       icon: Wallet,
-      tone: "bg-[#14402F] text-gold ring-1 ring-gold/40",
+      tone: "bg-forest-800 text-gold ring-1 ring-gold/40",
       accent: "text-gold",
     },
     {
@@ -242,7 +243,8 @@ export default function DashboardClient({
             Ringkasan performa penjualan RUCOLA FOOD SUPLIER secara otomatis.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <ThemeToggle className="hidden lg:inline-flex" />
           <Link href="/order" className="btn-secondary">
             <ShoppingCart className="h-4 w-4" />
             Order Baru
@@ -261,7 +263,7 @@ export default function DashboardClient({
           <div
             key={card.label}
             style={{ animationDelay: `${index * 60}ms` }}
-            className="card card-lift anim-rise group relative overflow-hidden border-t-2 border-t-[#4E9B78] p-4 sm:p-5"
+            className="card card-lift anim-rise group relative overflow-hidden border-t-2 border-t-gold p-4 sm:p-5"
           >
             <div className="flex items-start justify-between gap-3">
               <p className="text-[11px] font-semibold uppercase tracking-wide text-lavender">
@@ -317,7 +319,7 @@ export default function DashboardClient({
 
           <div className="mt-4 h-[250px] w-full">
             {series.every((point) => point.revenue === 0) ? (
-              <div className="flex h-full flex-col items-center justify-center rounded-xl border border-dashed border-gold/20 bg-[#0E1213]/60 text-center">
+              <div className="flex h-full flex-col items-center justify-center rounded-xl border border-dashed border-gold/20 bg-inset/60 text-center">
                 <TrendingUp className="h-8 w-8 text-gold/30" />
                 <p className="mt-2 text-xs font-semibold text-lavender">
                   Belum ada penjualan pada periode ini
@@ -328,24 +330,28 @@ export default function DashboardClient({
               </div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={series} margin={{ top: 8, right: 4, left: -20, bottom: 0 }}>
+                <AreaChart data={series} margin={{ top: 8, right: 18, left: -20, bottom: 0 }}>
                   <defs>
                     <linearGradient id="revenueGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#4E9B78" stopOpacity={0.35} />
-                      <stop offset="100%" stopColor="#1E5B45" stopOpacity={0.04} />
+                      <stop offset="0%" stopColor="rgb(var(--c-gold))" stopOpacity={0.35} />
+                      <stop offset="100%" stopColor="rgb(var(--c-forest-700))" stopOpacity={0.04} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#33224F" strokeOpacity={0.5} vertical={false} />
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    stroke="rgb(var(--c-chart-grid-line))"
+                    vertical={false}
+                  />
                   <XAxis
                     dataKey="label"
-                    tick={{ fontSize: 9, fill: "#9FA8A2" }}
+                    tick={{ fontSize: 9, fill: "rgb(var(--c-chart-text))" }}
                     axisLine={false}
                     tickLine={false}
                     interval={range === 365 ? 1 : range === 30 ? 4 : 0}
                     dy={4}
                   />
                   <YAxis
-                    tick={{ fontSize: 9, fill: "#9FA8A2" }}
+                    tick={{ fontSize: 9, fill: "rgb(var(--c-chart-text))" }}
                     axisLine={false}
                     tickLine={false}
                     domain={[0, Math.ceil(maxRevenue / 100000) * 100000 || 100000]}
@@ -362,10 +368,15 @@ export default function DashboardClient({
                   <Area
                     type="monotone"
                     dataKey="revenue"
-                    stroke="#4E9B78"
+                    stroke="rgb(var(--c-gold))"
                     strokeWidth={2.2}
                     fill="url(#revenueGradient)"
-                    activeDot={{ r: 4, strokeWidth: 2, stroke: "#14181A", fill: "#4E9B78" }}
+                    activeDot={{
+                      r: 4,
+                      strokeWidth: 2,
+                      stroke: "rgb(var(--c-midnight))",
+                      fill: "rgb(var(--c-gold))",
+                    }}
                   />
                 </AreaChart>
               </ResponsiveContainer>
@@ -406,10 +417,10 @@ export default function DashboardClient({
                         index === 0
                           ? "bg-amber-100 text-amber-700"
                           : index === 1
-                            ? "border border-gold/15 bg-[#182020] text-lavender"
+                            ? "border border-gold/15 bg-panel-soft text-lavender"
                             : index === 2
                               ? "bg-orange-100 text-orange-700"
-                              : "bg-[#1C2224] text-lavender/60"
+                              : "bg-aubergine text-lavender/60"
                       )}
                     >
                       {index + 1}
@@ -424,9 +435,9 @@ export default function DashboardClient({
                         </p>
                       </div>
                       <div className="mt-1 flex items-center gap-2">
-                        <div className="h-1 flex-1 overflow-hidden rounded-full bg-[#1C2224]">
+                        <div className="h-1 flex-1 overflow-hidden rounded-full bg-aubergine">
                           <div
-                            className="bar-grow h-full rounded-full bg-gradient-to-r from-[#4E9B78] to-[#1E5B45]"
+                            className="bar-grow h-full rounded-full bg-gradient-to-r from-gold to-forest-700"
                             style={{
                               animationDelay: `${index * 40}ms`,
                               width: `${Math.max(4, (product.revenue / topRevenue) * 100)}%`,
@@ -454,7 +465,7 @@ export default function DashboardClient({
               <h2 className="text-sm font-bold tracking-tight text-ivory">Log Perubahan Harga Terbaru</h2>
               <p className="text-[10px] text-lavender">Audit trail perubahan harga katalog</p>
             </div>
-            <span className="badge border border-gold/15 bg-[#1C2224] text-lavender">12 terakhir</span>
+            <span className="badge border border-gold/15 bg-aubergine text-lavender">12 terakhir</span>
           </div>
 
           {data.priceLogs.length === 0 ? (
@@ -469,7 +480,7 @@ export default function DashboardClient({
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[11px]">
                 <thead>
-                  <tr className="border-b border-[#2E8B57]/15 bg-[#0E1712] text-[9px] font-bold uppercase tracking-wider text-gold">
+                  <tr className="border-b border-accent/15 bg-table-head text-[9px] font-bold uppercase tracking-wider text-gold">
                     <th className="px-4 py-2.5">Barang</th>
                     <th className="px-4 py-2.5 text-right">Harga Lama</th>
                     <th className="px-4 py-2.5 text-right">Harga Baru</th>
@@ -505,7 +516,7 @@ export default function DashboardClient({
         {/* Export */}
         <section className="card anim-rise h-fit p-4 sm:p-5" style={{ animationDelay: "360ms" }}>
           <div className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1C2224] text-gold ring-1 ring-gold/25">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-aubergine text-gold ring-1 ring-gold/25">
               <FileText className="h-4 w-4" />
             </span>
             <div>
@@ -565,7 +576,7 @@ export default function DashboardClient({
             total omzet, dan tanda tangan pencetak.
           </p>
 
-          <div className="mt-4 rounded-xl border border-gold/25 bg-[#1C2224]/70 p-3">
+          <div className="mt-4 rounded-xl border border-gold/25 bg-aubergine/70 p-3">
             <p className="text-[10px] font-semibold text-ivory">Ringkasan piutang</p>
             <p className="mt-1 text-lg font-bold text-champagne">
               {formatRupiah(data.kpi.outstandingReceivables)}
@@ -599,7 +610,7 @@ function ChartTooltip({
   if (!active || !payload || payload.length === 0) return null;
   const point = payload[0].payload;
   return (
-    <div className="rounded-xl border border-gold/30 bg-[#14181A]/95 px-3 py-2 shadow-card backdrop-blur-md">
+    <div className="rounded-xl border border-gold/30 bg-midnight/95 px-3 py-2 shadow-card backdrop-blur-md">
       <p className="text-[10px] font-semibold text-lavender">{label}</p>
       <p className="mt-1 text-xs font-bold tabular-nums text-gold">{formatRupiah(point.revenue)}</p>
       <p className="text-[10px] text-lavender/70">{point.orders} transaksi</p>

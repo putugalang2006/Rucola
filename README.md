@@ -145,6 +145,14 @@ Tarif reguler dipakai untuk perhitungan otomatis; tarif partai/dus ditampilkan s
 - Log perubahan harga terbaru.
 - Export laporan: satu tombol **Cetak PDF** di kartu Export Laporan sesuai rentang tanggal. Isinya laporan rinci bergaya nota/invoice: nomor invoice, nama pelanggan, tanggal transaksi, rincian barang, ongkir, total per transaksi, **total omzet periode**, dan tanda tangan **Dicetak oleh** (nama pengguna yang mencetak). Laporan dibuka dalam pratinjau sebelum diunduh.
 
+## Tema (Dark / Light)
+
+- **Dark Mode** adalah tema default dan mempertahankan palet awal.
+- Tombol switch **Matahari/Bulan** tersedia di header kanan atas halaman dashboard (desktop) dan header aplikasi (mobile).
+- Preferensi disimpan di `localStorage` dengan key `rucola_theme` (`dark` / `light`).
+- Light Mode memakai latar `#F8FAFC`, kartu putih `#FFFFFF` dengan border `#E2E8F0`, teks utama `#0F172A`, teks sekunder `#64748B`, serta aksen emerald yang disesuaikan kontrasnya.
+- Tema hanya diterapkan pada layout dashboard; halaman login/register tetap memakai tema gelap.
+
 ## Animasi & Motion
 
 Semua animasi memakai opacity + transform (tanpa filter berat) agar tetap halus di perangkat rendah, dan otomatis nonaktif saat pengguna memilih *reduced motion*.

@@ -32,6 +32,7 @@ import {
 import { PAYMENT_METHOD_LABEL } from "@/lib/constants";
 import { useDocumentPreview } from "./DocumentPreview";
 import OrderStatusBadge from "./OrderStatusBadge";
+import ThemeToggle from "./ThemeToggle";
 import { useToast } from "./Toast";
 
 type OrderItem = {
@@ -229,10 +230,13 @@ export default function TransaksiClient({ isAdmin }: { isAdmin: boolean }) {
             Cari transaksi lama, cetak ulang nota, dan pantau status pembayaran.
           </p>
         </div>
-        <Link href="/order" className="btn-primary self-start sm:self-auto">
-          <Plus className="h-4 w-4" />
-          Order Baru
-        </Link>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <ThemeToggle className="hidden lg:inline-flex" />
+          <Link href="/order" className="btn-primary">
+            <Plus className="h-4 w-4" />
+            Order Baru
+          </Link>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
@@ -362,18 +366,18 @@ export default function TransaksiClient({ isAdmin }: { isAdmin: boolean }) {
         <div className="card space-y-1 p-3">
           {Array.from({ length: 6 }).map((_, index) => (
             <div key={index} className="flex animate-pulse items-center gap-3 rounded-xl p-3">
-              <div className="h-9 w-9 rounded-lg bg-[#1C2224]" />
+              <div className="h-9 w-9 rounded-lg bg-aubergine" />
               <div className="flex-1 space-y-1.5">
-                <div className="h-3 w-1/4 rounded bg-[#1C2224]" />
-                <div className="h-2.5 w-1/3 rounded bg-[#1C2224]" />
+                <div className="h-3 w-1/4 rounded bg-aubergine" />
+                <div className="h-2.5 w-1/3 rounded bg-aubergine" />
               </div>
-              <div className="h-3 w-20 rounded bg-[#1C2224]" />
+              <div className="h-3 w-20 rounded bg-aubergine" />
             </div>
           ))}
         </div>
       ) : orders.length === 0 ? (
         <div className="card flex flex-col items-center justify-center px-6 py-16 text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-gold/20 bg-[#1C2224] text-gold/60">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-gold/20 bg-aubergine text-gold/60">
             <FileText className="h-6 w-6" />
           </div>
           <p className="mt-4 text-sm font-semibold text-ivory">Belum ada transaksi</p>
@@ -400,7 +404,7 @@ export default function TransaksiClient({ isAdmin }: { isAdmin: boolean }) {
             <div className="overflow-x-auto">
               <table className="w-full text-left">
                 <thead>
-                  <tr className="border-b border-[#2E8B57]/15 bg-[#0E1712] text-[10px] font-bold uppercase tracking-wider text-gold">
+                  <tr className="border-b border-accent/15 bg-table-head text-[10px] font-bold uppercase tracking-wider text-gold">
                     <th className="px-4 py-3">Invoice / Tanggal</th>
                     <th className="px-4 py-3">Pelanggan</th>
                     <th className="px-4 py-3 text-right">Total</th>
@@ -431,7 +435,7 @@ export default function TransaksiClient({ isAdmin }: { isAdmin: boolean }) {
                 </tbody>
               </table>
             </div>
-            <div className="border-t border-[#2E8B57]/15 bg-[#0E1712]/70 px-4 py-2.5 text-[11px] text-lavender">
+            <div className="border-t border-accent/15 bg-table-head/70 px-4 py-2.5 text-[11px] text-lavender">
               Menampilkan <strong className="text-ivory">{orders.length}</strong> transaksi
               {hasFilter && " sesuai filter"}
             </div>
@@ -486,7 +490,7 @@ export default function TransaksiClient({ isAdmin }: { isAdmin: boolean }) {
                     </div>
 
                   {expanded && (
-                    <div className="border-t border-white/5 bg-[#16201C]/60 px-3.5 py-3">
+                    <div className="border-t border-white/5 bg-panel-muted/60 px-3.5 py-3">
                       <OrderDetail order={order} />
                     </div>
                   )}
@@ -495,7 +499,7 @@ export default function TransaksiClient({ isAdmin }: { isAdmin: boolean }) {
                     <button
                       type="button"
                       onClick={() => openNotaPreview(order)}
-                      className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-gold/20 bg-[#14181A] px-2 py-2 text-[11px] font-semibold text-lavender transition-colors duration-150 hover:border-[#2E8B57]/45 hover:bg-emerald-950/40 hover:text-champagne"
+                      className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-gold/20 bg-midnight px-2 py-2 text-[11px] font-semibold text-lavender transition-colors duration-150 hover:border-accent/45 hover:bg-emerald-950/40 hover:text-champagne"
                     >
                       <FileText className="h-3.5 w-3.5" />
                       Lihat Nota
@@ -518,7 +522,7 @@ export default function TransaksiClient({ isAdmin }: { isAdmin: boolean }) {
                           type="button"
                           onClick={() => markAsPaid(order)}
                           disabled={updatingId === order.id}
-                          className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-[#4E9B78] to-[#1E5B45] px-2 py-2 text-[11px] font-semibold text-white transition-all duration-150 hover:brightness-110 hover:shadow-[0_8px_20px_-10px_rgba(46,139,87,0.85)] active:scale-[0.97] disabled:opacity-60"
+                          className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-gold to-forest-700 px-2 py-2 text-[11px] font-semibold text-white transition-all duration-150 hover:brightness-110 hover:shadow-[0_8px_20px_-10px_rgba(46,139,87,0.85)] active:scale-[0.97] disabled:opacity-60"
                         >
                           {updatingId === order.id ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -554,7 +558,7 @@ export default function TransaksiClient({ isAdmin }: { isAdmin: boolean }) {
 
       {pendingDelete && (
         <div className="anim-fade fixed inset-0 z-[75] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <div className="anim-pop w-full max-w-sm rounded-2xl border border-red-400/20 bg-[#14181A] p-5 shadow-card">
+          <div className="anim-pop w-full max-w-sm rounded-2xl border border-red-400/20 bg-midnight p-5 shadow-card">
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-500/15 text-red-400">
               <Trash2 className="h-5 w-5" />
             </div>
@@ -596,7 +600,7 @@ export default function TransaksiClient({ isAdmin }: { isAdmin: boolean }) {
 
       {pendingCancelReview && (
         <div className="anim-fade fixed inset-0 z-[75] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <div className="anim-pop w-full max-w-md rounded-2xl border border-red-400/20 bg-[#14181A] p-5 shadow-card">
+          <div className="anim-pop w-full max-w-md rounded-2xl border border-red-400/20 bg-midnight p-5 shadow-card">
             <div className="flex items-start justify-between gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-500/15 text-red-400">
                 <XCircle className="h-5 w-5" />
@@ -748,7 +752,7 @@ function OrderRows({
                   type="button"
                   onClick={onMarkPaid}
                   disabled={updating}
-                  className="inline-flex items-center gap-1 rounded-lg border border-gold/30 bg-[#17332A] px-2 py-1.5 text-[10px] font-bold text-champagne transition-colors duration-150 hover:border-[#2E8B57]/60 hover:bg-emerald-950/60 hover:text-ivory hover:shadow-[0_6px_16px_-8px_rgba(46,139,87,0.75)] active:scale-[0.97] disabled:opacity-60"
+                  className="inline-flex items-center gap-1 rounded-lg border border-gold/30 bg-success-surface px-2 py-1.5 text-[10px] font-bold text-champagne transition-colors duration-150 hover:border-accent/60 hover:bg-emerald-950/60 hover:text-ivory hover:shadow-[0_6px_16px_-8px_rgba(46,139,87,0.75)] active:scale-[0.97] disabled:opacity-60"
                 >
                   {updating ? (
                     <Loader2 className="h-3 w-3 animate-spin" />
@@ -761,7 +765,7 @@ function OrderRows({
             <button
               type="button"
               onClick={onPrint}
-              className="inline-flex items-center gap-1 rounded-lg border border-gold/20 bg-[#14181A] px-2 py-1.5 text-[10px] font-semibold text-lavender transition-colors duration-150 hover:border-[#2E8B57]/45 hover:bg-emerald-950/40 hover:text-champagne"
+              className="inline-flex items-center gap-1 rounded-lg border border-gold/20 bg-midnight px-2 py-1.5 text-[10px] font-semibold text-lavender transition-colors duration-150 hover:border-accent/45 hover:bg-emerald-950/40 hover:text-champagne"
             >
               <FileText className="h-3 w-3" />
               Nota
@@ -786,7 +790,7 @@ function OrderRows({
         </td>
       </tr>
       {expanded && (
-        <tr className="border-b border-white/5 bg-[#0E1712]/70">
+        <tr className="border-b border-white/5 bg-table-head/70">
           <td colSpan={6} className="px-4 py-3">
             <OrderDetail order={order} />
           </td>
@@ -799,10 +803,10 @@ function OrderRows({
 function OrderDetail({ order }: { order: Order }) {
   return (
     <div className="grid gap-3 lg:grid-cols-[1fr_260px]">
-      <div className="overflow-x-auto rounded-xl border border-[#2E8B57]/20 bg-[#111B16]/85">
+      <div className="overflow-x-auto rounded-xl border border-accent/20 bg-surface-card/85">
         <table className="w-full text-left text-[11px]">
           <thead>
-            <tr className="border-b border-[#2E8B57]/15 bg-[#0E1712] text-[9px] font-bold uppercase tracking-wider text-gold">
+            <tr className="border-b border-accent/15 bg-table-head text-[9px] font-bold uppercase tracking-wider text-gold">
               <th className="px-3 py-2">Barang</th>
               <th className="px-3 py-2 text-right">Qty</th>
               <th className="px-3 py-2 text-right">Harga</th>
@@ -862,7 +866,7 @@ function OrderDetail({ order }: { order: Order }) {
               )}
           </div>
         )}
-        <div className="space-y-1.5 rounded-xl border border-[#2E8B57]/20 bg-[#111B16]/85 p-3 text-[11px]">
+        <div className="space-y-1.5 rounded-xl border border-accent/20 bg-surface-card/85 p-3 text-[11px]">
         <div className="flex justify-between text-lavender">
           <span>Diskon</span>
           <span>{formatRupiah(order.discount)}</span>

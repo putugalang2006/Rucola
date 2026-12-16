@@ -21,6 +21,8 @@ import { cn } from "@/lib/utils";
 import { COMPANY } from "@/lib/constants";
 import CartProvider, { useCart } from "./CartProvider";
 import DocumentPreviewProvider from "./DocumentPreview";
+import ThemeProvider from "./ThemeProvider";
+import ThemeToggle from "./ThemeToggle";
 import ToastProvider from "./Toast";
 
 type NavItem = {
@@ -72,10 +74,10 @@ function RoleBadge({ role, className }: { role: AppRole; className?: string }) {
       className={cn(
         "badge",
         role === "ADMIN"
-          ? "border border-[#4E9B78] bg-[#14402F] text-[#DCE6DF]"
+          ? "border border-gold bg-forest-800 text-champagne"
           : role === "CUSTOMER"
-            ? "border border-[#2E8B57]/45 bg-[#0D1612] text-[#8FC7AA]"
-            : "border border-[#2E8B57]/35 bg-[#0D1612] text-[#A9CFBB]",
+            ? "border border-accent/45 bg-panel-deep text-success-text"
+            : "border border-accent/35 bg-panel-deep text-success-text-muted",
         className
       )}
     >
@@ -108,13 +110,15 @@ export default function AppShell({
   children: React.ReactNode;
 }) {
   return (
-    <ToastProvider>
-      <CartProvider>
-        <DocumentPreviewProvider>
-          <Shell user={user}>{children}</Shell>
-        </DocumentPreviewProvider>
-      </CartProvider>
-    </ToastProvider>
+    <ThemeProvider>
+      <ToastProvider>
+        <CartProvider>
+          <DocumentPreviewProvider>
+            <Shell user={user}>{children}</Shell>
+          </DocumentPreviewProvider>
+        </CartProvider>
+      </ToastProvider>
+    </ThemeProvider>
   );
 }
 
@@ -149,9 +153,9 @@ function Shell({ user, children }: { user: SessionUser; children: React.ReactNod
   return (
     <div className="min-h-screen bg-obsidian">
       {/* Sidebar desktop */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-[#2E8B57]/20 bg-[#070D0A]/90 backdrop-blur-xl lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-accent/20 bg-sidebar/90 backdrop-blur-xl lg:flex">
         <div className="flex h-20 items-center gap-3 px-6">
-          <div className="h-12 w-12 shrink-0">
+          <div className="logo-mark-shell h-12 w-12 shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/logo-mark.png"
@@ -183,15 +187,15 @@ function Shell({ user, children }: { user: SessionUser; children: React.ReactNod
                 className={cn(
                   "group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors duration-200",
                   active
-                    ? "text-[#4E9B78]"
-                    : "text-lavender hover:bg-[#0F1A15] hover:text-champagne"
+                    ? "text-gold"
+                    : "text-lavender hover:bg-sidebar-hover hover:text-champagne"
                 )}
               >
                 {active && (
                   <motion.span
                     layoutId="nav-active-desktop"
                     aria-hidden="true"
-                    className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#14402F] to-transparent"
+                    className="absolute inset-0 rounded-xl bg-gradient-to-r from-forest-800 to-transparent"
                     transition={navTransition}
                   />
                 )}
@@ -207,15 +211,15 @@ function Shell({ user, children }: { user: SessionUser; children: React.ReactNod
                   className={cn(
                     "relative flex h-8 w-8 items-center justify-center rounded-lg transition",
                     active
-                      ? "bg-[#14402F] text-gold ring-1 ring-gold/40"
-                      : "bg-[#2E8B57]/10 text-lavender group-hover:text-champagne"
+                      ? "bg-forest-800 text-gold ring-1 ring-gold/40"
+                      : "bg-accent/10 text-lavender group-hover:text-champagne"
                   )}
                 >
                   <item.icon className="h-4 w-4" />
                 </span>
                 <span className="relative flex-1">{labelFor(item, user.role)}</span>
                 {item.href === "/order" && count > 0 && (
-                  <span className="relative flex h-5 min-w-5 items-center justify-center rounded-full bg-gold px-1.5 text-[10px] font-bold text-[#08211A]">
+                  <span className="relative flex h-5 min-w-5 items-center justify-center rounded-full bg-gold px-1.5 text-[10px] font-bold text-on-accent">
                     {count}
                   </span>
                 )}
@@ -225,9 +229,9 @@ function Shell({ user, children }: { user: SessionUser; children: React.ReactNod
         </nav>
 
         <div className="p-3">
-          <div className="rounded-2xl border border-[#34D399]/15 bg-[#0D1612] p-3">
+          <div className="rounded-2xl border border-glow/15 bg-panel-deep p-3">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#4E9B78] to-[#1E5B45] text-xs font-bold text-white">
+              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-gold to-forest-700 text-xs font-bold text-white">
                 {initials(user.name)}
               </div>
               <div className="min-w-0 flex-1">
@@ -262,9 +266,9 @@ function Shell({ user, children }: { user: SessionUser; children: React.ReactNod
 
       {/* Konten */}
       <div className="app-canvas min-h-screen lg:pl-64">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#2E8B57]/20 bg-[#070D0A]/90 px-4 backdrop-blur-md lg:hidden">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-accent/20 bg-sidebar/90 px-4 backdrop-blur-md lg:hidden">
           <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 shrink-0">
+            <div className="logo-mark-shell h-9 w-9 shrink-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/logo-mark.png"
@@ -280,17 +284,18 @@ function Shell({ user, children }: { user: SessionUser; children: React.ReactNod
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <span className="hidden rounded-full border border-gold/30 bg-[#14402F] px-2.5 py-1 text-[10px] font-bold text-champagne sm:inline-flex">
+            <ThemeToggle className="lg:hidden" />
+            <span className="hidden rounded-full border border-gold/30 bg-forest-800 px-2.5 py-1 text-[10px] font-bold text-champagne sm:inline-flex">
               {ROLE_LABEL[user.role]}
             </span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#4E9B78] to-[#1E5B45] text-[10px] font-bold text-white">
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-gold to-forest-700 text-[10px] font-bold text-white">
               {initials(user.name)}
             </div>
             <button
               type="button"
               onClick={handleLogout}
               disabled={loggingOut}
-              className="rounded-lg p-2 text-lavender transition hover:bg-[#0F1A15] hover:text-red-400"
+              className="rounded-lg p-2 text-lavender transition hover:bg-sidebar-hover hover:text-red-400"
               aria-label="Keluar"
             >
               {loggingOut ? (
@@ -308,7 +313,7 @@ function Shell({ user, children }: { user: SessionUser; children: React.ReactNod
       </div>
 
       {/* Bottom nav mobile */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-[#2E8B57]/20 bg-[#070D0A]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-accent/20 bg-sidebar/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
         <div
           className="mx-auto grid max-w-md px-2"
           style={{ gridTemplateColumns: `repeat(${navItems.length}, minmax(0, 1fr))` }}
@@ -340,7 +345,7 @@ function Shell({ user, children }: { user: SessionUser; children: React.ReactNod
                 >
                   <item.icon className={cn("h-5 w-5", active && "stroke-[2.4]")} />
                   {item.href === "/order" && count > 0 && (
-                    <span className="absolute -right-2.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-[9px] font-bold text-[#08211A]">
+                    <span className="absolute -right-2.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-[9px] font-bold text-on-accent">
                       {count}
                     </span>
                   )}

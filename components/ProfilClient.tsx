@@ -18,6 +18,7 @@ import {
   ShieldCheck,
   Store,
 } from "lucide-react";
+import ThemeToggle from "./ThemeToggle";
 import { useToast } from "./Toast";
 
 export type ProfileUser = {
@@ -119,15 +120,18 @@ export default function ProfilClient({ user }: { user: ProfileUser }) {
             Data di bawah dipakai otomatis saat Anda membuat pesanan.
           </p>
         </div>
-        <span className="badge self-start border border-[#2E8B57]/45 bg-[#163828]/80 px-3 py-1 text-[10px] text-champagne sm:self-auto">
-          <ShieldCheck className="h-3 w-3 text-[#5FCB93]" />
-          {roleLabel[user.role] ?? user.role}
-        </span>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <ThemeToggle className="hidden lg:inline-flex" />
+          <span className="badge border border-accent/45 bg-success-surface-soft/80 px-3 py-1 text-[10px] text-champagne">
+            <ShieldCheck className="h-3 w-3 text-success-icon" />
+            {roleLabel[user.role] ?? user.role}
+          </span>
+        </div>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <form onSubmit={handleSubmit} className="card anim-rise space-y-4 p-4 sm:p-5">
-          <div className="flex items-center gap-2 border-b border-[#2E8B57]/15 pb-3">
+          <div className="flex items-center gap-2 border-b border-accent/15 pb-3">
             <Building2 className="h-4 w-4 text-gold" />
             <h2 className="text-sm font-bold text-ivory">Data Pelanggan</h2>
           </div>
@@ -206,7 +210,7 @@ export default function ProfilClient({ user }: { user: ProfileUser }) {
             </p>
           </div>
 
-          <div className="space-y-3 border-t border-[#2E8B57]/15 pt-4">
+          <div className="space-y-3 border-t border-accent/15 pt-4">
             <div className="flex items-center gap-2">
               <KeyRound className="h-4 w-4 text-gold" />
               <h2 className="text-sm font-bold text-ivory">Ubah Password</h2>
@@ -286,7 +290,7 @@ export default function ProfilClient({ user }: { user: ProfileUser }) {
           )}
 
           {saved && !error && (
-            <div className="flex items-center gap-2 rounded-xl border border-[#2E8B57]/40 bg-[#0F2E23] px-3.5 py-3 text-xs font-medium text-[#8FC7AA]">
+            <div className="flex items-center gap-2 rounded-xl border border-accent/40 bg-success-surface-strong px-3.5 py-3 text-xs font-medium text-success-text">
               <CheckCircle2 className="h-4 w-4 shrink-0" />
               Profil tersimpan.
             </div>

@@ -21,7 +21,7 @@ export default function ProductThumb({
     return (
       <div
         className={cn(
-          "flex shrink-0 items-center justify-center rounded-lg border border-gold/25 bg-[#1C2224] text-gold",
+          "flex shrink-0 items-center justify-center rounded-lg border border-gold/25 bg-aubergine text-gold",
           className
         )}
         aria-hidden="true"
@@ -38,7 +38,7 @@ export default function ProductThumb({
       alt={alt}
       loading="lazy"
       onError={() => setFailed(true)}
-      className={cn("shrink-0 rounded-lg border border-gold/25 bg-[#1C2224] object-cover", className)}
+      className={cn("shrink-0 rounded-lg border border-gold/25 bg-aubergine object-cover", className)}
     />
   );
 }

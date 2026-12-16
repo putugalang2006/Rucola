@@ -22,6 +22,7 @@ import { CATEGORIES } from "@/lib/constants";
 import { cn, formatRupiah } from "@/lib/utils";
 import { useCart } from "./CartProvider";
 import ProductThumb from "./ProductThumb";
+import ThemeToggle from "./ThemeToggle";
 import { useToast } from "./Toast";
 
 export type Product = {
@@ -212,30 +213,33 @@ export default function KatalogClient({ isAdmin }: { isAdmin: boolean }) {
               : "Cek harga terkini dan tambahkan barang ke keranjang order."}
           </p>
         </div>
-        {isAdmin && (
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-[#2E8B57]/20 bg-[#111B16]/85 px-3 py-2 text-xs font-medium text-lavender transition-colors duration-150 hover:border-[#2E8B57]/40 hover:text-champagne">
-              <input
-                type="checkbox"
-                checked={showInactive}
-                onChange={(event) => setShowInactive(event.target.checked)}
-                className="h-3.5 w-3.5 accent-[#4E9B78]"
-              />
-              Tampilkan nonaktif
-            </label>
-            <button
-              type="button"
-              onClick={() => {
-                setEditingProduct(null);
-                setModalOpen(true);
-              }}
-              className="btn-primary"
-            >
-              <Plus className="h-4 w-4" />
-              Tambah Barang Baru
-            </button>
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <ThemeToggle className="hidden lg:inline-flex" />
+          {isAdmin && (
+            <>
+              <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-accent/20 bg-surface-card/85 px-3 py-2 text-xs font-medium text-lavender transition-colors duration-150 hover:border-accent/40 hover:text-champagne">
+                <input
+                  type="checkbox"
+                  checked={showInactive}
+                  onChange={(event) => setShowInactive(event.target.checked)}
+                  className="h-3.5 w-3.5 accent-gold"
+                />
+                Tampilkan nonaktif
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingProduct(null);
+                  setModalOpen(true);
+                }}
+                className="btn-primary"
+              >
+                <Plus className="h-4 w-4" />
+                Tambah Barang Baru
+              </button>
+            </>
+          )}
+        </div>
       </div>
 
       {/* Ringkasan */}
@@ -292,15 +296,15 @@ export default function KatalogClient({ isAdmin }: { isAdmin: boolean }) {
                 className={cn(
                   "shrink-0 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-all duration-200",
                   active
-                    ? "pill-active border-[#2E8B57]/70 bg-gradient-to-r from-[#4E9B78] to-[#1E5B45] text-white"
-                    : "border-gold/20 bg-[#14181A] text-lavender hover:border-[#2E8B57]/50 hover:bg-[#16241D] hover:text-champagne"
+                    ? "pill-active border-accent/70 bg-gradient-to-r from-gold to-forest-700 text-white"
+                    : "border-gold/20 bg-midnight text-lavender hover:border-accent/50 hover:bg-panel-hover hover:text-champagne"
                 )}
               >
                 {item}
                 <span
                   className={cn(
                     "ml-1.5 rounded-full px-1.5 py-0.5 text-[9px]",
-                    active ? "bg-black/20 text-white" : "bg-[#1C2224] text-lavender"
+                    active ? "bg-black/20 text-white" : "bg-aubergine text-lavender"
                   )}
                 >
                   {categoryCounts[item] ?? 0}
@@ -332,18 +336,18 @@ export default function KatalogClient({ isAdmin }: { isAdmin: boolean }) {
               key={index}
               className="flex animate-pulse items-center gap-4 border-b border-white/5 px-4 py-3.5 last:border-0"
             >
-              <div className="h-8 w-8 rounded-lg bg-[#1C2224]" />
+              <div className="h-8 w-8 rounded-lg bg-aubergine" />
               <div className="flex-1 space-y-1.5">
-                <div className="h-3 w-1/3 rounded bg-[#1C2224]" />
-                <div className="h-2.5 w-1/5 rounded bg-[#1C2224]" />
+                <div className="h-3 w-1/3 rounded bg-aubergine" />
+                <div className="h-2.5 w-1/5 rounded bg-aubergine" />
               </div>
-              <div className="h-3 w-20 rounded bg-[#1C2224]" />
+              <div className="h-3 w-20 rounded bg-aubergine" />
             </div>
           ))}
         </div>
       ) : filtered.length === 0 ? (
         <div className="card flex flex-col items-center justify-center px-6 py-16 text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#1C2224] text-lavender/60">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-aubergine text-lavender/60">
             <Package className="h-6 w-6" />
           </div>
           <p className="mt-4 text-sm font-semibold text-ivory">Barang tidak ditemukan</p>
@@ -358,7 +362,7 @@ export default function KatalogClient({ isAdmin }: { isAdmin: boolean }) {
             <div className="overflow-x-auto">
               <table className="w-full text-left">
                 <thead>
-                  <tr className="border-b border-[#2E8B57]/15 bg-[#0E1712] text-[10px] font-bold uppercase tracking-wider text-gold">
+                  <tr className="border-b border-accent/15 bg-table-head text-[10px] font-bold uppercase tracking-wider text-gold">
                     <th className="px-4 py-3 w-12 text-center">No</th>
                     <th className="px-4 py-3">Nama Barang</th>
                     <th className="px-4 py-3">Kategori</th>
@@ -396,7 +400,7 @@ export default function KatalogClient({ isAdmin }: { isAdmin: boolean }) {
                 </tbody>
               </table>
             </div>
-            <div className="flex items-center justify-between border-t border-[#2E8B57]/15 bg-[#0E1712]/70 px-4 py-2.5 text-[11px] text-lavender">
+            <div className="flex items-center justify-between border-t border-accent/15 bg-table-head/70 px-4 py-2.5 text-[11px] text-lavender">
               <span>
                 Menampilkan <strong className="text-ivory">{filtered.length}</strong> dari{" "}
                 <strong className="text-ivory">{products.length}</strong> barang
@@ -433,12 +437,12 @@ export default function KatalogClient({ isAdmin }: { isAdmin: boolean }) {
                         {product.name}
                       </p>
                       <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                        <span className="badge border border-gold/15 bg-[#1C2224] text-lavender">{product.category}</span>
+                        <span className="badge border border-gold/15 bg-aubergine text-lavender">{product.category}</span>
                         <span className="text-[10px] font-medium text-lavender/60">
                           per {product.unit}
                         </span>
                         {!product.isActive && (
-                          <span className="badge border border-gold/15 bg-[#182020] text-lavender">Nonaktif</span>
+                          <span className="badge border border-gold/15 bg-panel-soft text-lavender">Nonaktif</span>
                         )}
                       </div>
                     </div>
@@ -494,14 +498,14 @@ export default function KatalogClient({ isAdmin }: { isAdmin: boolean }) {
                             if (event.key === "Enter") commitPrice(product);
                             if (event.key === "Escape") setEditingPriceId(null);
                           }}
-                          className="w-24 rounded-lg border border-gold/60 bg-[#0E1213] px-2 py-1 text-right text-sm font-semibold text-gold outline-none ring-2 ring-gold/15"
+                          className="w-24 rounded-lg border border-gold/60 bg-inset px-2 py-1 text-right text-sm font-semibold text-gold outline-none ring-2 ring-gold/15"
                           aria-label={`Harga baru ${product.name}`}
                         />
                         <button
                           type="button"
                           onClick={() => commitPrice(product)}
                           disabled={savingPriceId === product.id}
-                          className="rounded-md bg-gradient-to-r from-[#4E9B78] to-[#1E5B45] p-1.5 text-white hover:brightness-110 disabled:opacity-50"
+                          className="rounded-md bg-gradient-to-r from-gold to-forest-700 p-1.5 text-white hover:brightness-110 disabled:opacity-50"
                           aria-label="Simpan harga"
                         >
                           {savingPriceId === product.id ? (
@@ -546,7 +550,7 @@ export default function KatalogClient({ isAdmin }: { isAdmin: boolean }) {
                     <button
                       type="button"
                       onClick={() => handleAddToCart(product)}
-                      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#4E9B78] to-[#1E5B45] px-3 py-2 text-[11px] font-semibold text-white transition-all duration-150 hover:brightness-110 hover:shadow-[0_8px_22px_-10px_rgba(46,139,87,0.85)] active:scale-95"
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-gradient-to-r from-gold to-forest-700 px-3 py-2 text-[11px] font-semibold text-white transition-all duration-150 hover:brightness-110 hover:shadow-[0_8px_22px_-10px_rgba(46,139,87,0.85)] active:scale-95"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       Tambah
@@ -641,7 +645,7 @@ function ProductRow({
         "border-b border-white/5 text-sm transition-colors duration-200 last:border-0 hover:bg-emerald-950/30",
         product.isActive
           ? index < 12 && "anim-fade"
-          : "bg-[#16201C]/60 opacity-60"
+          : "bg-panel-muted/60 opacity-60"
       )}
     >
       <td className="px-4 py-1.5 text-center text-[11px] text-lavender/60">{index + 1}</td>
@@ -657,7 +661,7 @@ function ProductRow({
         </div>
       </td>
       <td className="px-4 py-2.5">
-        <span className="badge border border-gold/15 bg-[#1C2224] text-lavender">{product.category}</span>
+        <span className="badge border border-gold/15 bg-aubergine text-lavender">{product.category}</span>
       </td>
       <td className="px-4 py-2.5 text-center text-xs font-medium text-lavender">
         {product.unit}
@@ -677,13 +681,13 @@ function ProductRow({
                 if (event.key === "Enter") onCommit(product);
                 if (event.key === "Escape") onCancelEdit();
               }}
-              className="w-28 rounded-lg border border-gold/60 bg-[#0E1213] px-2 py-1 text-right text-sm font-semibold text-gold outline-none ring-2 ring-gold/15"
+              className="w-28 rounded-lg border border-gold/60 bg-inset px-2 py-1 text-right text-sm font-semibold text-gold outline-none ring-2 ring-gold/15"
             />
             <button
               type="button"
               onClick={() => onCommit(product)}
               disabled={savingPriceId === product.id}
-              className="rounded-md bg-gradient-to-r from-[#4E9B78] to-[#1E5B45] p-1.5 text-white hover:brightness-110 disabled:opacity-50"
+              className="rounded-md bg-gradient-to-r from-gold to-forest-700 p-1.5 text-white hover:brightness-110 disabled:opacity-50"
               aria-label="Simpan harga"
             >
               {savingPriceId === product.id ? (
@@ -726,9 +730,9 @@ function ProductRow({
       </td>
       <td className="px-4 py-2.5 text-center">
         {product.isActive ? (
-          <span className="badge border border-gold/30 bg-[#17332A] text-champagne">Aktif</span>
+          <span className="badge border border-gold/30 bg-success-surface text-champagne">Aktif</span>
         ) : (
-          <span className="badge border border-gold/15 bg-[#182020] text-lavender">Nonaktif</span>
+          <span className="badge border border-gold/15 bg-panel-soft text-lavender">Nonaktif</span>
         )}
       </td>
       <td className="px-4 py-2.5">
@@ -737,7 +741,7 @@ function ProductRow({
             <button
               type="button"
               onClick={() => onAddToCart(product)}
-              className="inline-flex items-center gap-1 rounded-lg border border-gold/30 bg-[#17332A] px-2.5 py-1.5 text-[11px] font-semibold text-champagne transition-colors duration-150 hover:border-[#2E8B57]/60 hover:bg-emerald-950/60 hover:text-ivory hover:shadow-[0_6px_18px_-8px_rgba(46,139,87,0.7)] active:scale-[0.97]"
+              className="inline-flex items-center gap-1 rounded-lg border border-gold/30 bg-success-surface px-2.5 py-1.5 text-[11px] font-semibold text-champagne transition-colors duration-150 hover:border-accent/60 hover:bg-emerald-950/60 hover:text-ivory hover:shadow-[0_6px_18px_-8px_rgba(46,139,87,0.7)] active:scale-[0.97]"
             >
               <ShoppingCart className="h-3 w-3" />
               Tambah ke Order
@@ -867,7 +871,7 @@ function ProductModal({
 
   return (
     <div className="anim-fade fixed inset-0 z-[70] flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4">
-      <div className="anim-pop max-h-[92vh] w-full overflow-y-auto rounded-t-2xl border border-gold/25 bg-[#14181A] shadow-card sm:max-w-lg sm:rounded-2xl">
+      <div className="anim-pop max-h-[92vh] w-full overflow-y-auto rounded-t-2xl border border-gold/25 bg-midnight shadow-card sm:max-w-lg sm:rounded-2xl">
         <div className="flex items-center justify-between border-b border-gold/15 px-5 py-4">
           <div>
             <h2 className="text-base font-bold tracking-tight text-ivory">
@@ -981,7 +985,7 @@ function ProductModal({
                 type="checkbox"
                 checked={isActive}
                 onChange={(event) => setIsActive(event.target.checked)}
-                className="h-4 w-4 accent-[#4E9B78]"
+                className="h-4 w-4 accent-gold"
               />
               <span className="text-sm font-medium text-ivory">Barang aktif di katalog</span>
             </label>
@@ -1022,7 +1026,7 @@ function ConfirmDeactivate({
 }) {
   return (
     <div className="anim-fade fixed inset-0 z-[75] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-      <div className="anim-pop w-full max-w-sm rounded-2xl border border-gold/25 bg-[#14181A] p-5 shadow-card">
+      <div className="anim-pop w-full max-w-sm rounded-2xl border border-gold/25 bg-midnight p-5 shadow-card">
         <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-100 text-amber-700">
           <Trash2 className="h-5 w-5" />
         </div>

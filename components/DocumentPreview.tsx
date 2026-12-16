@@ -107,11 +107,11 @@ export default function DocumentPreviewProvider({
             role="dialog"
             aria-modal="true"
             aria-labelledby="document-preview-title"
-            className="anim-pop flex h-[100svh] w-full flex-col overflow-hidden border-gold/25 bg-[#0E1213] sm:h-[min(90vh,900px)] sm:max-w-5xl sm:rounded-2xl sm:border sm:shadow-card"
+            className="anim-pop flex h-[100svh] w-full flex-col overflow-hidden border-gold/25 bg-inset sm:h-[min(90vh,900px)] sm:max-w-5xl sm:rounded-2xl sm:border sm:shadow-card"
           >
             <header className="flex items-center justify-between gap-3 border-b border-gold/15 px-4 py-3">
               <div className="flex min-w-0 items-center gap-2.5">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-gold/25 bg-[#1C2224] text-gold">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-gold/25 bg-aubergine text-gold">
                   <FileText className="h-4 w-4" />
                 </span>
                 <div className="min-w-0">
@@ -137,7 +137,7 @@ export default function DocumentPreviewProvider({
               </button>
             </header>
 
-            <div className="relative min-h-0 flex-1 bg-[#111714]">
+            <div className="relative min-h-0 flex-1 bg-midnight">
               <iframe
                 src={preview.url}
                 title={`Pratinjau ${preview.title}`}
