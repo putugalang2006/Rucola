@@ -7,7 +7,6 @@ import {
   ArrowRight,
   CalendarDays,
   ChevronDown,
-  FileDown,
   FileSpreadsheet,
   FileText,
   Loader2,
@@ -27,7 +26,6 @@ import {
   YAxis,
 } from "recharts";
 import { createSalesDetailReportDocument } from "@/lib/sales-report-detail-pdf";
-import { createSalesReportDocument } from "@/lib/sales-report-pdf";
 import { cn, formatDateTime, formatNumber, formatRupiah, toDateInputValue } from "@/lib/utils";
 import { useDocumentPreview } from "./DocumentPreview";
 import { useToast } from "./Toast";
@@ -58,8 +56,6 @@ type DashboardData = {
   series7: SeriesPoint[];
   series30: SeriesPoint[];
   seriesYear: SeriesPoint[];
-  monthSeries: SeriesPoint[];
-  monthPeriod: { start: string; end: string; label: string };
   topProducts: TopProduct[];
   priceLogs: PriceLog[];
 };
@@ -75,7 +71,6 @@ export default function DashboardClient({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [range, setRange] = useState<TrendRange>(7);
-  const [reporting, setReporting] = useState(false);
   const [printingSales, setPrintingSales] = useState(false);
 
   const now = useMemo(() => new Date(), []);
@@ -114,29 +109,6 @@ export default function DashboardClient({
   const rangeGranularity = range === 365 ? "bulanan" : "harian";
   const maxRevenue = Math.max(...series.map((point) => point.revenue), 1);
   const topRevenue = Math.max(...(data?.topProducts.map((item) => item.revenue) ?? [0]), 1);
-
-  async function handleDownloadReport() {
-    if (!data || reporting) return;
-
-    setReporting(true);
-    try {
-      const document = await createSalesReportDocument({
-        series: data.monthSeries,
-        period: data.monthPeriod,
-      });
-      previewPdf({
-        title: "Rekap Penjualan 30 Hari",
-        fileName: document.fileName,
-        blob: document.blob,
-      });
-      toast("Pratinjau rekap penjualan bulan ini siap. Periksa lalu unduh PDF.", "info");
-    } catch (error) {
-      console.error("Gagal membuat rekap penjualan PDF:", error);
-      toast("Gagal membuat rekap PDF. Silakan coba lagi.", "error");
-    } finally {
-      setReporting(false);
-    }
-  }
 
   async function handlePrintSalesReport() {
     if (printingSales) return;
@@ -340,21 +312,6 @@ export default function DashboardClient({
                 </select>
                 <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-lavender/60" />
               </div>
-              <button
-                type="button"
-                onClick={() => void handleDownloadReport()}
-                disabled={reporting || !data}
-                title="Pratinjau rekap penjualan 30 hari bulan ini (PDF)"
-                aria-label="Pratinjau rekap penjualan 30 hari bulan ini dalam PDF"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-gold/25 bg-[#14181A] px-2.5 py-1.5 text-[10px] font-bold text-gold transition hover:border-gold/55 hover:bg-[#1C2224] disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {reporting ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <FileDown className="h-3.5 w-3.5" />
-                )}
-                PDF
-              </button>
             </div>
           </div>
 
