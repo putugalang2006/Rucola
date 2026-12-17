@@ -28,7 +28,7 @@ const SHOT_DIR = path.join(OUT_DIR, ".shots");
 const RENDER_DIR = path.join(OUT_DIR, ".render");
 
 const BASE_URL = process.env.MOCKUP_BASE_URL ?? "http://localhost:3000";
-const ADMIN = { email: "admin@rucola.com", password: "admin123" };
+const ADMIN = { email: "admin@rucola.com", password: "rucola2026" };
 
 const DESKTOP = { width: 1440, height: 900 };
 const MOBILE = { width: 390, height: 844 };

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
-  ChevronDown,
   Eye,
   EyeOff,
   Loader2,
@@ -14,20 +13,7 @@ import {
 } from "lucide-react";
 import { ROLE_LABEL, homeForRole, type AppRole } from "@/lib/roles";
 
-const DEMO = {
-  admin: { email: "admin@rucola.com", password: "admin123" },
-  staff: { email: "staff@rucola.com", password: "staff123" },
-  pelanggan: { email: "pelanggan@rucola.com", password: "pelanggan123" },
-};
-
-const DEMO_ROLE: Record<keyof typeof DEMO, AppRole> = {
-  admin: "ADMIN",
-  staff: "STAFF",
-  pelanggan: "CUSTOMER",
-};
-
 type AuthenticatedUser = { name: string; role: string };
-type DemoAccount = keyof typeof DEMO | "";
 
 type LoginFormProps = {
   /** Dipanggil setelah autentikasi berhasil; kalau tidak diberikan, form redirect langsung. */
@@ -38,7 +24,6 @@ export default function LoginForm({ onSuccess }: LoginFormProps) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [demo, setDemo] = useState<DemoAccount>("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -83,24 +68,6 @@ export default function LoginForm({ onSuccess }: LoginFormProps) {
     await authenticate({ email, password });
   }
 
-  async function handleDemoChange(event: React.ChangeEvent<HTMLSelectElement>) {
-    const value = event.target.value as DemoAccount;
-    if (!value) return;
-
-    const credentials = DEMO[value];
-    setDemo(value);
-    setEmail(credentials.email);
-    setPassword(credentials.password);
-    setShowPassword(false);
-    setError(null);
-
-    try {
-      await authenticate(credentials, `Mode: Demo ${ROLE_LABEL[DEMO_ROLE[value]]}`);
-    } finally {
-      setDemo("");
-    }
-  }
-
   return (
     <div className="space-y-3.5">
       <form onSubmit={handleSubmit} className="space-y-3">
@@ -116,10 +83,7 @@ export default function LoginForm({ onSuccess }: LoginFormProps) {
               autoComplete="email"
               required
               value={email}
-              onChange={(event) => {
-                setEmail(event.target.value);
-                setDemo("");
-              }}
+              onChange={(event) => setEmail(event.target.value)}
               placeholder="nama@rucola.com"
               className="input pl-10"
             />
@@ -138,10 +102,7 @@ export default function LoginForm({ onSuccess }: LoginFormProps) {
               autoComplete="current-password"
               required
               value={password}
-              onChange={(event) => {
-                setPassword(event.target.value);
-                setDemo("");
-              }}
+              onChange={(event) => setPassword(event.target.value)}
               placeholder="Masukkan password"
               className="input pl-10 pr-11"
             />
@@ -153,33 +114,6 @@ export default function LoginForm({ onSuccess }: LoginFormProps) {
             >
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
-          </div>
-        </div>
-
-        <div>
-          <label
-            htmlFor="demo-account"
-            className="label flex items-center justify-between text-[10px] text-lavender/65"
-          >
-            <span>Akun demo</span>
-            <span className="font-normal normal-case tracking-normal text-lavender/45">
-              opsional
-            </span>
-          </label>
-          <div className="relative">
-            <select
-              id="demo-account"
-              value={demo}
-              onChange={(event) => void handleDemoChange(event)}
-              disabled={loading}
-              className="input appearance-none pr-10 text-[12px]"
-            >
-              <option value="">Pilih akun demo untuk masuk</option>
-              <option value="admin">Admin - akses penuh</option>
-              <option value="staff">Staff - order &amp; nota</option>
-              <option value="pelanggan">Pelanggan - pesan sendiri</option>
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-lavender/60" />
           </div>
         </div>
 

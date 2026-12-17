@@ -24,7 +24,7 @@ const MOBILE = { width: 390, height: 844 };
 const SCALE = 2;
 
 const ACCOUNTS = {
-  admin: { email: "admin@rucola.com", password: "admin123" },
+  admin: { email: "admin@rucola.com", password: "rucola2026" },
   pelanggan: { email: "pelanggan@rucola.com", password: "pelanggan123" },
 };
 

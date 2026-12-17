@@ -50,11 +50,11 @@ Perintah ini menghapus tabel di database yang sedang aktif, membuat ulang tabel,
 
 | Role  | Email             | Password  |
 |-------|-------------------|-----------|
-| Admin | `admin@rucola.com`| `admin123` |
-| Staff | `staff@rucola.com`| `staff123` |
+| Admin | `admin@rucola.com`| `rucola2026` |
+| Staff | `staff@rucola.com`| `staff2026` |
 | Pelanggan | `pelanggan@rucola.com` | `pelanggan123` |
 
-Halaman login menyediakan satu dropdown akun demo (**Admin**, **Staff**, **Pelanggan**) di bawah kolom password untuk masuk cepat, plus tautan **Daftar sebagai pelanggan** untuk registrasi mandiri di `/register`.
+Halaman login hanya meminta email dan password yang tersimpan di database; panel akun demo sudah dihapus. Tersedia juga tautan **Daftar sebagai pelanggan** untuk registrasi mandiri di `/register`.
 
 ## Hak Akses
 

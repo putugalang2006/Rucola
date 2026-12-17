@@ -303,8 +303,8 @@ async function main() {
 
   console.log("🌱 Seeding database RUCOLA FOOD SUPLIER...");
 
-  const adminPassword = await bcrypt.hash("admin123", 10);
-  const staffPassword = await bcrypt.hash("staff123", 10);
+  const adminPassword = await bcrypt.hash("rucola2026", 10);
+  const staffPassword = await bcrypt.hash("staff2026", 10);
   const customerPassword = await bcrypt.hash("pelanggan123", 10);
 
   const admin = await prisma.user.upsert({
@@ -357,8 +357,8 @@ async function main() {
   }
 
   console.log("✅ Akun default:");
-  console.log("   Admin     : admin@rucola.com / admin123");
-  console.log("   Staff     : staff@rucola.com / staff123");
+  console.log("   Admin     : admin@rucola.com / rucola2026");
+  console.log("   Staff     : staff@rucola.com / staff2026");
   console.log("   Pelanggan : pelanggan@rucola.com / pelanggan123");
 
   const customerOrders = await seedCustomerOrders(
